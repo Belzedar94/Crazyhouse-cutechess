@@ -306,6 +306,7 @@ if(WITH_TESTS)
 	endmacro(add_unit_test)
 
 	add_unit_test(chessboard projects/lib/tests/chessboard/tst_board.cpp)
+	add_unit_test(crazyhouseprofile projects/lib/tests/crazyhouseprofile/tst_crazyhouseprofile.cpp)
 	add_unit_test(tb projects/lib/tests/tb/tst_tb.cpp)
 	add_unit_test(sprt projects/lib/tests/sprt/tst_sprt.cpp)
 	add_unit_test(mersenne projects/lib/tests/mersenne/tst_mersenne.cpp)
