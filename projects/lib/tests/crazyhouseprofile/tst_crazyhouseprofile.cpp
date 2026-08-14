@@ -152,8 +152,8 @@ void tst_CrazyhouseProfile::orthodoxAutomaticDrawsAreDisabled_data() const
 	QTest::addColumn<QString>("fen");
 
 	QTest::newRow("kings only") << "7k/8/8/8/8/8/8/K7[] w - - 0 1";
-	QTest::newRow("fifty move counter") << "7k/8/8/8/8/8/8/K6R[] w - - 100 1";
-	QTest::newRow("seventy-five move counter") << "7k/8/8/8/8/8/8/K6R[] w - - 150 1";
+	QTest::newRow("fifty move counter") << "7k/8/8/8/8/8/R7/K7[] w - - 100 1";
+	QTest::newRow("seventy-five move counter") << "7k/8/8/8/8/8/R7/K7[] w - - 150 1";
 }
 
 void tst_CrazyhouseProfile::orthodoxAutomaticDrawsAreDisabled()
