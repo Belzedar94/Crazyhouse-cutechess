@@ -40,8 +40,12 @@ execute_process(
 if(NOT commit_result EQUAL 0 OR NOT tree_result EQUAL 0)
 	message(FATAL_ERROR "Cannot resolve source identity: ${commit_error}${tree_error}")
 endif()
-if(NOT candidate_commit MATCHES "^[0-9a-f]{40}$"
-OR NOT candidate_tree MATCHES "^[0-9a-f]{40}$")
+string(LENGTH "${candidate_commit}" candidate_commit_length)
+string(LENGTH "${candidate_tree}" candidate_tree_length)
+if(NOT candidate_commit_length EQUAL 40
+OR NOT candidate_tree_length EQUAL 40
+OR NOT candidate_commit MATCHES "^[0-9a-f]+$"
+OR NOT candidate_tree MATCHES "^[0-9a-f]+$")
 	message(FATAL_ERROR "Resolved source identity is malformed")
 endif()
 
