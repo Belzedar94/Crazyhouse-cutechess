@@ -68,6 +68,8 @@ class LIB_EXPORT CrazyhouseBoard : public WesternBoard
 		 * Asserts side to move may drop pawns on given \a rank.
 		 */
 		virtual bool pawnDropOkOnRank(int rank) const;
+		virtual bool vLoadFenString(const QString& fen);
+		virtual QString vReserveFenString() const;
 
 		// Inherited from WesternBoard
 		virtual int reserveType(int pieceType) const;
@@ -81,6 +83,9 @@ class LIB_EXPORT CrazyhouseBoard : public WesternBoard
 						   int square) const;
 
 	private:
+		bool usesFrozenCrazyhouseProfile() const;
+		bool normalizePocketFen(const QString& input,
+					QString* canonical) const;
 		static int normalPieceType(int type);
 		void normalizePieces(Piece piece, QVarLengthArray<int>& squares);
 		void restorePieces(Piece piece, const QVarLengthArray<int>& squares);

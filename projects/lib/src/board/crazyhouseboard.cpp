@@ -61,7 +61,105 @@ bool CrazyhouseBoard::variantHasDrops() const
 
 QString CrazyhouseBoard::defaultFenString() const
 {
-	return "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[-] w KQkq - 0 1";
+	return "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1";
+}
+
+bool CrazyhouseBoard::usesFrozenCrazyhouseProfile() const
+{
+	return variant() == QLatin1String("crazyhouse");
+}
+
+bool CrazyhouseBoard::normalizePocketFen(const QString& input,
+					 QString* canonical) const
+{
+	if (canonical == nullptr)
+		return false;
+
+	const int separator = input.indexOf(QLatin1Char(' '));
+	if (separator < 0)
+		return false;
+
+	const QString placement = input.left(separator);
+	QString board;
+	QString pocket;
+	const int open = placement.indexOf(QLatin1Char('['));
+	const int close = placement.indexOf(QLatin1Char(']'));
+
+	if (open >= 0 || close >= 0)
+	{
+		if (open < 0
+		||  close < 0
+		||  placement.count(QLatin1Char('[')) != 1
+		||  placement.count(QLatin1Char(']')) != 1
+		||  close != placement.length() - 1
+		||  close < open)
+			return false;
+
+		board = placement.left(open);
+		pocket = placement.mid(open + 1, close - open - 1);
+		if (board.count(QLatin1Char('/')) != 7)
+			return false;
+	}
+	else
+	{
+		if (placement.count(QLatin1Char('/')) != 8)
+			return false;
+		const int pocketSeparator = placement.lastIndexOf(QLatin1Char('/'));
+		board = placement.left(pocketSeparator);
+		pocket = placement.mid(pocketSeparator + 1);
+		if (board.count(QLatin1Char('/')) != 7)
+			return false;
+	}
+
+	const QString order = QLatin1String("PNBRQpnbrq");
+	for (const QChar symbol: pocket)
+	{
+		if (!order.contains(symbol))
+			return false;
+	}
+
+	QString orderedPocket;
+	for (const QChar symbol: order)
+		orderedPocket.append(QString(pocket.count(symbol), symbol));
+
+	*canonical = board + QLatin1Char('[') + orderedPocket
+		     + QLatin1Char(']') + input.mid(separator);
+	return true;
+}
+
+bool CrazyhouseBoard::vLoadFenString(const QString& fen)
+{
+	if (!usesFrozenCrazyhouseProfile())
+		return Board::vLoadFenString(fen);
+
+	QString canonical;
+	if (!normalizePocketFen(fen, &canonical))
+		return false;
+
+	CrazyhouseBoard staged;
+	if (!staged.setFenStringInPlace(canonical))
+		return false;
+
+	initialize();
+	WesternBoard::swapFenState(staged);
+	return true;
+}
+
+QString CrazyhouseBoard::vReserveFenString() const
+{
+	if (!usesFrozenCrazyhouseProfile())
+		return Board::vReserveFenString();
+
+	QString reserve;
+	for (int side = Side::White; side <= Side::Black; ++side)
+	{
+		for (int type = Pawn; type <= Queen; ++type)
+		{
+			const Piece piece(Side::Type(side), type);
+			reserve.append(QString(reserveCount(piece), pieceSymbol(piece).at(0)));
+		}
+	}
+	return reserve;
 }
 
 int CrazyhouseBoard::reserveType(int pieceType) const
