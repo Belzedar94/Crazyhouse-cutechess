@@ -545,7 +545,7 @@ void Board::swapFenState(Board& other)
 	qSwap(m_startingSide, other.m_startingSide);
 	m_startingFen.swap(other.m_startingFen);
 	qSwap(m_key, other.m_key);
-	m_squares.swap(other.m_squares);
+	qSwap(m_squares, other.m_squares);
 	m_moveHistory.swap(other.m_moveHistory);
 	m_reserve[Side::White].swap(other.m_reserve[Side::White]);
 	m_reserve[Side::Black].swap(other.m_reserve[Side::Black]);
