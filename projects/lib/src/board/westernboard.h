@@ -211,6 +211,10 @@ class LIB_EXPORT WesternBoard : public Board
 		virtual void vInitialize();
 		virtual QString vFenString(FenNotation notation) const;
 		virtual bool vSetFenString(const QStringList& fen);
+		/*!
+		 * Extends Board::swapFenState() with Western FEN-derived state.
+		 */
+		void swapFenState(WesternBoard& other);
 		virtual QString lanMoveString(const Move& move);
 		virtual QString sanMoveString(const Move& move);
 		virtual Move moveFromLanString(const QString& str);

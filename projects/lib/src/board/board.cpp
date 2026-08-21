@@ -495,22 +495,7 @@ QString Board::fenString(FenNotation notation) const
 
 	// Hand pieces
 	if (variantHasDrops())
-	{
-		QString str;
-		for (i = Side::White; i <= Side::Black; i++)
-		{
-			Side side = Side::Type(i);
-			for (int j = m_reserve[i].size() - 1; j >= 1; j--)
-			{
-				int count = m_reserve[i].at(j);
-				for (int k = 0; k < count; k++)
-					str += pieceSymbol(Piece(side, j));
-			}
-		}
-		if (str.isEmpty())
-			str = "-";
-		fen += QString("[%1]").arg(str);
-	}
+		fen += QString("[%1]").arg(vReserveFenString());
 
 	// Side to move
 	fen += QString(" %1 ").arg(m_side.symbol());
@@ -519,6 +504,54 @@ QString Board::fenString(FenNotation notation) const
 }
 
 bool Board::setFenString(const QString& fen)
+{
+	return vLoadFenString(fen);
+}
+
+bool Board::vLoadFenString(const QString& fen)
+{
+	return setFenStringInPlace(fen);
+}
+
+QString Board::vReserveFenString() const
+{
+	QString str;
+	for (int i = Side::White; i <= Side::Black; i++)
+	{
+		Side side = Side::Type(i);
+		for (int j = m_reserve[i].size() - 1; j >= 1; j--)
+		{
+			int count = m_reserve[i].at(j);
+			for (int k = 0; k < count; k++)
+				str += pieceSymbol(Piece(side, j));
+		}
+	}
+	if (str.isEmpty())
+		str = "-";
+	return str;
+}
+
+void Board::swapFenState(Board& other)
+{
+	Q_ASSERT(m_initialized);
+	Q_ASSERT(other.m_initialized);
+	Q_ASSERT(variant() == other.variant());
+	Q_ASSERT(m_width == other.m_width);
+	Q_ASSERT(m_height == other.m_height);
+	Q_ASSERT(m_maxPieceSymbolLength == other.m_maxPieceSymbolLength);
+	Q_ASSERT(m_pieceData.size() == other.m_pieceData.size());
+
+	qSwap(m_side, other.m_side);
+	qSwap(m_startingSide, other.m_startingSide);
+	m_startingFen.swap(other.m_startingFen);
+	qSwap(m_key, other.m_key);
+	m_squares.swap(other.m_squares);
+	m_moveHistory.swap(other.m_moveHistory);
+	m_reserve[Side::White].swap(other.m_reserve[Side::White]);
+	m_reserve[Side::Black].swap(other.m_reserve[Side::Black]);
+}
+
+bool Board::setFenStringInPlace(const QString& fen)
 {
 	QStringList strList = fen.split(' ');
 	if (strList.isEmpty())

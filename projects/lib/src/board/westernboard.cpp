@@ -824,6 +824,34 @@ bool WesternBoard::vSetFenString(const QStringList& fen)
 	return true;
 }
 
+void WesternBoard::swapFenState(WesternBoard& other)
+{
+	Q_ASSERT(m_arwidth == other.m_arwidth);
+	Q_ASSERT(m_kingCanCapture == other.m_kingCanCapture);
+	Q_ASSERT(m_hasCastling == other.m_hasCastling);
+	Q_ASSERT(m_pawnHasDoubleStep == other.m_pawnHasDoubleStep);
+	Q_ASSERT(m_hasEnPassantCaptures == other.m_hasEnPassantCaptures);
+	Q_ASSERT(m_pawnAmbiguous == other.m_pawnAmbiguous);
+	Q_ASSERT(m_multiDigitNotation == other.m_multiDigitNotation);
+	for (int side = Side::White; side <= Side::Black; side++)
+	{
+		for (int cside = QueenSide; cside <= KingSide; cside++)
+			Q_ASSERT(m_castleTarget[side][cside]
+				 == other.m_castleTarget[side][cside]);
+	}
+
+	Board::swapFenState(other);
+	qSwap(m_sign, other.m_sign);
+	qSwap(m_kingSquare[Side::White], other.m_kingSquare[Side::White]);
+	qSwap(m_kingSquare[Side::Black], other.m_kingSquare[Side::Black]);
+	qSwap(m_enpassantSquare, other.m_enpassantSquare);
+	qSwap(m_enpassantTarget, other.m_enpassantTarget);
+	qSwap(m_plyOffset, other.m_plyOffset);
+	qSwap(m_reversibleMoveCount, other.m_reversibleMoveCount);
+	m_history.swap(other.m_history);
+	qSwap(m_castlingRights, other.m_castlingRights);
+}
+
 void WesternBoard::setEnpassantSquare(int square, int target)
 {
 

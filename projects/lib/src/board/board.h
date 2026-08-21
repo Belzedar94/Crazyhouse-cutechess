@@ -392,6 +392,30 @@ class LIB_EXPORT Board
 		virtual Move moveFromSanString(const QString& str) = 0;
 		/*! Returns the maximal length of a piece symbol */
 		virtual int maxPieceSymbolLength() const;
+		/*!
+		 * Loads a complete FEN string.
+		 *
+		 * The default implementation preserves the historical in-place
+		 * parser. Variants that require transactional loading may override
+		 * this hook without making the public setFenString() API virtual.
+		 */
+		virtual bool vLoadFenString(const QString& fen);
+		/*!
+		 * Parses a complete FEN string directly into this board.
+		 *
+		 * This is the historical setFenString() implementation and may leave
+		 * the board partially changed when it returns false.
+		 */
+		bool setFenStringInPlace(const QString& fen);
+		/*!
+		 * Returns the reserve payload written between FEN brackets.
+		 */
+		virtual QString vReserveFenString() const;
+		/*!
+		 * Exchanges only state produced or reset by a successful FEN load.
+		 * Both boards must have identical initialized configurations.
+		 */
+		void swapFenState(Board& other);
 
 		/*!
 		 * Returns the latter part of the current position's FEN string.
