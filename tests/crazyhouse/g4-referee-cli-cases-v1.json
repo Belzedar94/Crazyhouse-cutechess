@@ -1,0 +1,201 @@
+{
+  "schema": "crazyhouse-referee-cli-cases/v1",
+  "created_utc": "2026-08-21T21:09:06.3990742Z",
+  "evidence_class": "E1_ENGINEERING",
+  "profile": {
+    "id": "LICHESS_CRAZYHOUSE_2026_08_12",
+    "sha256": "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68"
+  },
+  "clean_source": {
+    "repository": "https://github.com/AndyGrant/cutechess.git",
+    "commit": "24d4301152fb92ac442425e083a2658225f80720",
+    "tree": "289867c000147a84b2a48eff5ce1aa2fbd85e168"
+  },
+  "advisory": {
+    "receipt_id": "CRAZYHOUSE-P4-REFEREE-CLI-PROBE-CONSULTATION-20260821-052",
+    "bytes": 5705,
+    "sha256": "ebbc4b916971b70132600ae68bea0c45190defeef95de0afa54ee58eddea2882",
+    "verdict": "ACCEPT_WITH_NARROW_ARCHITECTURE_CONSTRAINT"
+  },
+  "fixture_policy": "frozen before conformance ingress behavior; corrections require a new hash-pinned addendum",
+  "invocation_contract": {
+    "sentinel": "--crazyhouse-conformance-v1",
+    "sentinel_position": "first_application_argument_only",
+    "operation": "identity-canonical-fen",
+    "required_pairs": ["--profile-id", "--profile-sha256", "--fen"],
+    "pair_order": "arbitrary",
+    "duplicates": "reject",
+    "unknown_arguments": "reject",
+    "equals_form": "reject",
+    "stdin": "closed_without_input",
+    "runtime_profile_lookup": false,
+    "engine_match_created": false
+  },
+  "stream_contract": {
+    "encoding": "UTF-8",
+    "bom": false,
+    "terminal_lf": true,
+    "carriage_return": false,
+    "stdout_objects": 1,
+    "stderr_bytes": 0,
+    "json_object_order": "non_normative",
+    "json_whitespace": "non_normative",
+    "json_duplicate_keys": "reject",
+    "json_unknown_fields": "reject"
+  },
+  "exit_codes": {
+    "ok": 0,
+    "invalid_invocation": 64,
+    "invalid_fen": 65,
+    "internal_error": 70,
+    "profile_mismatch": 78
+  },
+  "identity_contract": {
+    "members": [
+      "clean_root_commit",
+      "clean_root_tree",
+      "candidate_commit",
+      "candidate_tree",
+      "cutechess_version",
+      "build_configuration",
+      "compiler_id",
+      "compiler_version",
+      "qt_compile_version",
+      "qt_runtime_version",
+      "target_system",
+      "target_arch"
+    ],
+    "candidate_git_identity": "40 lowercase hexadecimal characters",
+    "source": "generated build identity authenticated outside the executable; runtime git is forbidden"
+  },
+  "cases": [
+    {
+      "id": "CH-G4-REF-CLI-COMPLEX-SLASH",
+      "kind": "conformance",
+      "arguments": [
+        "--crazyhouse-conformance-v1",
+        "identity-canonical-fen",
+        "--profile-id",
+        "LICHESS_CRAZYHOUSE_2026_08_12",
+        "--profile-sha256",
+        "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68",
+        "--fen",
+        "r3k2r/8/8/3pP3/8/2N~5/8/R3K2R/qNPPnR w KQkq d6 12 42"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "status": "ok",
+        "operation": "identity-canonical-fen",
+        "result": {
+          "variant": "crazyhouse",
+          "input_fen": "r3k2r/8/8/3pP3/8/2N~5/8/R3K2R/qNPPnR w KQkq d6 12 42",
+          "canonical_fen": "r3k2r/8/8/3pP3/8/2N~5/8/R3K2R[PPNRnq] w KQkq d6 12 42"
+        }
+      }
+    },
+    {
+      "id": "CH-G4-REF-CLI-EMPTY-SLASH",
+      "kind": "conformance",
+      "arguments": [
+        "--crazyhouse-conformance-v1",
+        "identity-canonical-fen",
+        "--profile-id",
+        "LICHESS_CRAZYHOUSE_2026_08_12",
+        "--profile-sha256",
+        "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68",
+        "--fen",
+        "7k/8/8/8/8/8/8/K7/ w - - 0 1"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "status": "ok",
+        "operation": "identity-canonical-fen",
+        "result": {
+          "variant": "crazyhouse",
+          "input_fen": "7k/8/8/8/8/8/8/K7/ w - - 0 1",
+          "canonical_fen": "7k/8/8/8/8/8/8/K7[] w - - 0 1"
+        }
+      }
+    },
+    {
+      "id": "CH-G4-REF-CLI-PROFILE-MISMATCH",
+      "kind": "conformance",
+      "arguments": [
+        "--crazyhouse-conformance-v1",
+        "identity-canonical-fen",
+        "--profile-id",
+        "LICHESS_CRAZYHOUSE_2026_08_12",
+        "--profile-sha256",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "--fen",
+        "7k/8/8/8/8/8/8/K7[] w - - 0 1"
+      ],
+      "expected": {
+        "exit_code": 78,
+        "status": "error",
+        "operation": "identity-canonical-fen",
+        "error": {"code": "profile_mismatch", "field": "profile"}
+      }
+    },
+    {
+      "id": "CH-G4-REF-CLI-INVALID-RESERVE-ROLE",
+      "kind": "conformance",
+      "arguments": [
+        "--crazyhouse-conformance-v1",
+        "identity-canonical-fen",
+        "--profile-id",
+        "LICHESS_CRAZYHOUSE_2026_08_12",
+        "--profile-sha256",
+        "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68",
+        "--fen",
+        "7k/8/8/8/8/8/8/K7[K] w - - 0 1"
+      ],
+      "expected": {
+        "exit_code": 65,
+        "status": "error",
+        "operation": "identity-canonical-fen",
+        "error": {"code": "invalid_fen", "field": "fen"}
+      }
+    },
+    {
+      "id": "CH-G4-REF-CLI-DUPLICATE-FEN",
+      "kind": "conformance",
+      "arguments": [
+        "--crazyhouse-conformance-v1",
+        "identity-canonical-fen",
+        "--profile-id",
+        "LICHESS_CRAZYHOUSE_2026_08_12",
+        "--profile-sha256",
+        "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68",
+        "--fen",
+        "7k/8/8/8/8/8/8/K7[] w - - 0 1",
+        "--fen",
+        "7k/8/8/8/8/8/8/K7[P] w - - 0 1"
+      ],
+      "expected": {
+        "exit_code": 64,
+        "status": "error",
+        "operation": "identity-canonical-fen",
+        "error": {"code": "invalid_invocation", "field": "arguments"}
+      }
+    },
+    {
+      "id": "CH-G4-REF-CLI-ORDINARY-VERSION",
+      "kind": "ordinary_version_control",
+      "arguments": ["--version"],
+      "expected": {
+        "exit_code": 0,
+        "stdout_prefix": "cutechess-cli ",
+        "stdout_forbidden": "crazyhouse-referee-conformance/v1",
+        "stderr_bytes": 0
+      }
+    }
+  ],
+  "expected_red_inventory": {
+    "process_cases": 6,
+    "conformance_fail": 5,
+    "ordinary_control_pass": 1,
+    "skips": 0
+  },
+  "scope": "This fixture binds only process identity and production canonical-FEN routing. It does not prove the full probe-match join, move protocol, history, result, clocks, capability acknowledgement or PGN."
+}

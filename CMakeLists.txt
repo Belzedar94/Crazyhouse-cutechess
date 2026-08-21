@@ -307,6 +307,19 @@ if(WITH_TESTS)
 
 	add_unit_test(chessboard projects/lib/tests/chessboard/tst_board.cpp)
 	add_unit_test(crazyhouseprofile projects/lib/tests/crazyhouseprofile/tst_crazyhouseprofile.cpp)
+	add_executable(test_crazyhouseclicontract
+		projects/cli/tests/crazyhouseclicontract/tst_crazyhouseclicontract.cpp
+	)
+	target_link_libraries(test_crazyhouseclicontract Qt::Core Qt::Test)
+	add_dependencies(test_crazyhouseclicontract cli)
+	add_test(
+		NAME test_crazyhouseclicontract
+		COMMAND test_crazyhouseclicontract
+			--cli $<TARGET_FILE:cli>
+			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-cli-cases-v1.json
+			--expected-config $<CONFIG>
+	)
+	set_tests_properties(test_crazyhouseclicontract PROPERTIES TIMEOUT 15)
 	add_unit_test(tb projects/lib/tests/tb/tst_tb.cpp)
 	add_unit_test(sprt projects/lib/tests/sprt/tst_sprt.cpp)
 	add_unit_test(mersenne projects/lib/tests/mersenne/tst_mersenne.cpp)
