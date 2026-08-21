@@ -42,6 +42,7 @@
 #include <board/result.h>
 
 #include "cutechesscoreapp.h"
+#include "crazyhouseconformance.h"
 #include "matchparser.h"
 #include "enginematch.h"
 
@@ -722,6 +723,9 @@ int main(int argc, char* argv[])
 
 	QStringList arguments = CuteChessCoreApplication::arguments();
 	arguments.takeFirst(); // application name
+	if (!arguments.isEmpty()
+	&&  arguments.first() == "--crazyhouse-conformance-v1")
+		return runCrazyhouseConformanceV1(arguments.mid(1));
 
 	// Use trivial command-line parsing for now
 	QTextStream out(stdout);

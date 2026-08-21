@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.16.0)
 
 project(cutechess)
 
+find_package(Git REQUIRED)
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING
       "Choose the type of build, options are: None Debug Release RelWithDebInfo MinSizeRel."
@@ -110,6 +112,7 @@ add_library(lib STATIC
 	projects/lib/src/board/chigorinboard.cpp
 
 	projects/lib/src/enginetextoption.cpp
+	projects/lib/src/crazyhouseprofile.cpp
 	projects/lib/src/openingsuite.cpp
 	projects/lib/src/econode.cpp
 	projects/lib/src/gamemanager.cpp
@@ -186,8 +189,31 @@ if(Qt6_FOUND)
 	target_link_libraries(lib Qt::Core5Compat)
 endif()
 
+set(CRAZYHOUSE_BUILD_IDENTITY_HEADER
+	${CMAKE_CURRENT_BINARY_DIR}/generated/crazyhouse_build_identity.h)
+set(CUTECHESS_TARGET_ARCH ${CMAKE_SYSTEM_PROCESSOR})
+if(NOT CUTECHESS_TARGET_ARCH)
+	set(CUTECHESS_TARGET_ARCH ${CMAKE_HOST_SYSTEM_PROCESSOR})
+endif()
+
+add_custom_target(crazyhouse_build_identity
+	COMMAND ${CMAKE_COMMAND}
+		-DGIT_EXECUTABLE=${GIT_EXECUTABLE}
+		-DSOURCE_ROOT=${CMAKE_CURRENT_SOURCE_DIR}
+		-DOUTPUT_HEADER=${CRAZYHOUSE_BUILD_IDENTITY_HEADER}
+		-DBUILD_CONFIGURATION=$<CONFIG>
+		-DCOMPILER_ID=${CMAKE_CXX_COMPILER_ID}
+		-DCOMPILER_VERSION=${CMAKE_CXX_COMPILER_VERSION}
+		-DTARGET_SYSTEM=${CMAKE_SYSTEM_NAME}
+		-DTARGET_ARCH=${CUTECHESS_TARGET_ARCH}
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteCrazyhouseBuildIdentity.cmake
+	BYPRODUCTS ${CRAZYHOUSE_BUILD_IDENTITY_HEADER}
+	VERBATIM
+)
+
 add_executable(cli
 	projects/cli/src/cutechesscoreapp.cpp
+	projects/cli/src/crazyhouseconformance.cpp
 	projects/cli/src/enginematch.cpp
 	projects/cli/src/main.cpp
 	projects/cli/src/matchparser.cpp
@@ -202,7 +228,8 @@ if(Qt6_FOUND)
 	target_link_libraries(cli Qt::Core5Compat)
 endif()
 target_link_libraries(cli lib)
-add_dependencies(cli lib)
+target_include_directories(cli PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+add_dependencies(cli lib crazyhouse_build_identity)
 
 add_executable(gui
 	projects/gui/src/boardview/graphicspiece.cpp
