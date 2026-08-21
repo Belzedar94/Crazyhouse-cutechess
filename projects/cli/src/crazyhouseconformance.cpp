@@ -121,7 +121,7 @@ bool parseRequest(const QStringList& arguments,
 		*errorField = "operation";
 		return false;
 	}
-	*operation = QStringLiteral(Operation);
+	*operation = QString::fromLatin1(Operation);
 	if (arguments.size() != 7)
 	{
 		*errorField = "arguments";
