@@ -44,6 +44,8 @@ class LIB_EXPORT CrazyhouseBoard : public WesternBoard
 		virtual QString variant() const;
 		virtual bool variantHasDrops() const;
 		virtual QString defaultFenString() const;
+		virtual Result result();
+		virtual bool winPossible(Side side) const;
 
 	protected:
 		/*!

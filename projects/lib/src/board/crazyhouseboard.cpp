@@ -162,6 +162,38 @@ QString CrazyhouseBoard::vReserveFenString() const
 	return reserve;
 }
 
+Result CrazyhouseBoard::result()
+{
+	if (!usesFrozenCrazyhouseProfile())
+		return WesternBoard::result();
+
+	if (!canMove())
+	{
+		if (inCheck(sideToMove()))
+		{
+			const Side winner = sideToMove().opposite();
+			return Result(Result::Win, winner,
+				      tr("%1 mates").arg(winner.toString()));
+		}
+		return Result(Result::Draw, Side::NoSide, tr("Draw by stalemate"));
+	}
+
+	if (repeatCount() >= 4)
+		return Result(Result::Draw, Side::NoSide,
+			      tr("Draw by 5-fold repetition"));
+
+	return Result();
+}
+
+bool CrazyhouseBoard::winPossible(Side side) const
+{
+	if (!usesFrozenCrazyhouseProfile())
+		return WesternBoard::winPossible(side);
+
+	Q_UNUSED(side);
+	return true;
+}
+
 int CrazyhouseBoard::reserveType(int pieceType) const
 {
 	if (pieceType >= PromotedKnight && pieceType <= PromotedQueen)
