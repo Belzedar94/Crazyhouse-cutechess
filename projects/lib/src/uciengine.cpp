@@ -763,9 +763,9 @@ void UciEngine::parseLine(const QString& line)
 			static const QRegularExpression bestmoveExpression(
 				QStringLiteral(
 					"\\Abestmove ([a-h][1-8][a-h][1-8][qrbn]?|"
-					"[PNBRQpnbrq]@[a-h][1-8])(?: ponder "
+					"[PNBRQpnbrq]@[a-h][1-8]|0000|\\(none\\))(?: ponder "
 					"([a-h][1-8][a-h][1-8][qrbn]?|"
-					"[PNBRQpnbrq]@[a-h][1-8]))?\\z"));
+					"[PNBRQpnbrq]@[a-h][1-8]|0000|\\(none\\)))?\\z"));
 			const QRegularExpressionMatch match = bestmoveExpression.match(line);
 			if (!match.hasMatch())
 			{
