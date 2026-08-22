@@ -1,0 +1,147 @@
+{
+  "schema": "crazyhouse-referee-bestmove-contract/v1",
+  "created_utc": "2026-08-22T17:38:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "profile": {
+    "id": "LICHESS_CRAZYHOUSE_2026_08_12",
+    "sha256": "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68"
+  },
+  "grammar": {
+    "line": "bestmove <strict-crazyhouse-uci> [ponder <strict-crazyhouse-uci>] followed by LF or CRLF and no other token",
+    "board_move": "[a-h][1-8][a-h][1-8][qrbn]?",
+    "drop_move": "[PNBRQpnbrq]@[a-h][1-8]",
+    "canonical_drop": "uppercase role for either side",
+    "classification": {
+      "complete_malformed_line": "protocol_failure",
+      "strict_syntax_but_illegal_move": "illegal_move",
+      "no_line_terminator": "timeout"
+    },
+    "protocol_error_code": "CH_BESTMOVE_GRAMMAR"
+  },
+  "source_boundary": {
+    "candidate_commit": "98172599b7d0721e14ec44af450f066bc37cde1f",
+    "candidate_tree": "93a38cbc931d5ce570a5bc9e24231c2560a74bee",
+    "behavior_files_may_change_in_fixture_commit": false,
+    "fixture_origin": {
+      "path": "Crazyhouse-Stockfish/tests/crazyhouse/g4-referee-cases-v1.addendum.001.json",
+      "strict_bestmove_contract": true
+    },
+    "expected_red": {
+      "qtest_passed_including_init_cleanup": 6,
+      "qtest_failed": 6,
+      "qtest_skipped": 0
+    },
+    "required_green": {
+      "qtest_passed_including_init_cleanup": 12,
+      "qtest_failed": 0,
+      "qtest_skipped": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "CH-G4-REF-BESTMOVE-DROP-UPPER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "expected_ponderhit": false
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-DROP-LOWER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove n@e4\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "expected_ponderhit": false
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-PONDER-VALID",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4 ponder h8g8\n",
+      "black_wire": "bestmove h8g8\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "canonical_ponder": "h8g8",
+      "expected_ponderhit": true
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-SAN",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove Qg7#\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-DECORATED-UCI",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7+\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-TRAILING-JUNK",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7 junk\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-MALFORMED-PONDER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4 ponder\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-NONE-ONGOING",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove (none)\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-NO-TERMINATOR",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "timeout",
+      "expected_termination": "time forfeit"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-STRICT-UCI-ILLEGAL",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6f6\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "illegal_move",
+      "expected_move": "g6f6",
+      "expected_termination": "illegal move"
+    }
+  ],
+  "pass_rule": "Every complete malformed line must terminate before a move is accepted with ProtocolFailure and CH_BESTMOVE_GRAMMAR. A strict but illegal move must remain IllegalMove. Unterminated bytes must remain unactionable until timeout. Accepted lowercase drops must be propagated canonically, and valid ponder must produce a real ponderhit.",
+  "scope": "Bestmove framing, strict token grammar, main-move legality, drop canonicalization and positive ponder routing only. This does not certify exact deadline arbitration, history digests, full PGN profile tags, strength, OpenBench or release.",
+  "strength_claim": false,
+  "openbench_evidence": false,
+  "release_claim": false
+}

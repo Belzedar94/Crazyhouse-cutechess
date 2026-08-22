@@ -370,6 +370,18 @@ if(WITH_TESTS)
 			--control-fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-standard-uci-control-v1.json
 	)
 	set_tests_properties(test_crazyhousecapabilitycontract PROPERTIES TIMEOUT 120)
+	add_executable(test_crazyhousebestmovecontract
+		projects/cli/tests/crazyhousebestmovecontract/tst_crazyhousebestmovecontract.cpp
+	)
+	target_link_libraries(test_crazyhousebestmovecontract Qt::Core Qt::Test)
+	add_dependencies(test_crazyhousebestmovecontract cli)
+	add_test(
+		NAME test_crazyhousebestmovecontract
+		COMMAND test_crazyhousebestmovecontract
+			--cli $<TARGET_FILE:cli>
+			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-bestmove-contract-v1.json
+	)
+	set_tests_properties(test_crazyhousebestmovecontract PROPERTIES TIMEOUT 30)
 	add_unit_test(tb projects/lib/tests/tb/tst_tb.cpp)
 	add_unit_test(sprt projects/lib/tests/sprt/tst_sprt.cpp)
 	add_unit_test(mersenne projects/lib/tests/mersenne/tst_mersenne.cpp)
