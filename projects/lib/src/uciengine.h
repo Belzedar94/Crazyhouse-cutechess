@@ -54,7 +54,11 @@ class LIB_EXPORT UciEngine : public ChessEngine
 		virtual void parseLine(const QString& line);
 		virtual void sendOption(const QString& name, const QVariant& value);
 		virtual bool isPondering() const;
-		
+
+	protected slots:
+		// Inherited from ChessEngine
+		virtual void onTimeout();
+
 	private:
 		enum PonderState
 		{

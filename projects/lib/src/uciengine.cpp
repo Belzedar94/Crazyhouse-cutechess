@@ -183,6 +183,16 @@ void UciEngine::endGame(const Chess::Result& result)
 	ChessEngine::endGame(result);
 }
 
+void UciEngine::onTimeout()
+{
+	const bool crazyhouse = board() != nullptr
+		&& board()->variant() == CrazyhouseProfile::variant();
+
+	ChessEngine::onTimeout();
+	if (crazyhouse)
+		ChessPlayer::onTimeout();
+}
+
 void UciEngine::makeMove(const Chess::Move& move)
 {
 	if (!m_ponderMove.isNull())
