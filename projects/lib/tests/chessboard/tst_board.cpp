@@ -226,7 +226,7 @@ void tst_Board::moveStrings_data() const
 	QTest::newRow("crazyhouse3")
 		<< "crazyhouse"
 		<< "N@f3+ gxf3"
-		<< "r1bqkbnr/pp3ppp/2ppp3/8/2BQP3/2N5/PPP2PPP/R1B2RK1[NPn] b kq - 0 1"
+		<< "r1bqkbnr/pp3ppp/2ppp3/8/2BQP3/2N5/PPP2PPP/R1B2RK1[PNn] b kq - 0 1"
 		<< "r1bqkbnr/pp3ppp/2ppp3/8/2BQP3/2N2P2/PPP2P1P/R1B2RK1[PNN] b kq - 0 2";
 	QTest::newRow("crazyhouse4")
 		<< "crazyhouse"
