@@ -1,0 +1,78 @@
+{
+  "schema": "crazyhouse-referee-chessboard-legacy-migration-addendum/v1",
+  "addendum": 1,
+  "created_utc": "2026-08-22T14:32:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "reason": "The first migration replay reached a later assertion in moveStrings:crazyhouse3 that the earlier fail-fast diagnostic could not observe. After the end FEN became canonical, undo serialized the initial pocket as [PNn], exposing the remaining noncanonical [NPn] start-FEN expectation. This addendum expands only the fixture migration; it does not alter rules or behavior.",
+  "pins": {
+    "base_contract": {
+      "path": "tests/crazyhouse/g4-referee-chessboard-legacy-migration-v1.json",
+      "bytes": 5391,
+      "sha256": "d59651ff36d606dca08446e9630269c2a3123644edd7267e68f6038fa3c70d38",
+      "commit": "c9e60f7fb5d27f7cd8b4600ba13fd9316ad84eca"
+    },
+    "first_fixture_commit": {
+      "commit": "bd8694c1763040dc34c31c9205c009e8030ada46",
+      "tree": "14b40bc2b4f8fd8c2a4044c881144c481963a0c2",
+      "board_test_bytes": 53811,
+      "board_test_sha256": "8385b5476fbf388aa31533ff0b71f3fcf12ddf99dc569907bfcd26f602355d12"
+    },
+    "rejected_replay": {
+      "path": "receipts/resources/p4-referee-chessboard-migration-green-t1-end-192.json",
+      "bytes": 5973,
+      "sha256": "3d7ab844d7be1266163a5ae062f8cf184bbdfa77681635b18bc52ccc68bdeba7",
+      "result": "REJECTED_FIXTURE_CONTRACT_UNDERSPECIFIED"
+    },
+    "explicit_qtest_report": {
+      "path": "D:/Crazyhouse-Stockfish/leases/p4-referee-chessboard-migration-green-192/selected-report.txt",
+      "bytes": 1063,
+      "sha256": "8b73d668578556062d4f6432ad5496509f9b233d44eb27a1666f534eb86c8591",
+      "totals": {
+        "passed": 8,
+        "failed": 1,
+        "skipped": 0
+      }
+    },
+    "incident_ledger": {
+      "path": "LESSONS_LEARNED.md",
+      "entry": 67,
+      "bytes": 24751,
+      "sha256": "14edbab827b26c72525d78983d78f8a3e4a923ab09ed28eb108003d09bfe9d64"
+    }
+  },
+  "newly_observed_failure": {
+    "row": "moveStrings:crazyhouse3",
+    "stage": "undo_round_trip_startfen",
+    "actual_suffix": "[PNn] b kq - 0 1",
+    "expected_suffix": "[NPn] b kq - 0 1",
+    "source_location": "projects/lib/tests/chessboard/tst_board.cpp:607",
+    "prior_mask": "The pre-migration row failed at the earlier end-FEN comparison and QTest did not execute this assertion."
+  },
+  "additional_migration": {
+    "row": "moveStrings:crazyhouse3",
+    "field": "startfen",
+    "from_suffix": "[NPn] b kq - 0 1",
+    "to_suffix": "[PNn] b kq - 0 1",
+    "reason": "The frozen canonical pocket order is PNBRQpnbrq for both parsed initial state and serialized undo state."
+  },
+  "effective_contract": {
+    "substitutions": 9,
+    "additional_source_files_allowed": [],
+    "behavior_files_may_change": false,
+    "grid_row_may_change": false,
+    "selected_rows_unchanged": true,
+    "selected_expected_exit": 0,
+    "selected_expected_passed": 9,
+    "selected_expected_failed": 0,
+    "selected_expected_skipped": 0,
+    "full_control_expected_exit": 1,
+    "full_control_expected_passed": 274,
+    "full_control_expected_failed": 1,
+    "full_control_expected_skipped": 0,
+    "full_control_only_failure": "tst_Board::perft(grid pos2)"
+  },
+  "policy": "Commit this addendum before changing tst_board.cpp. The next commit may change exactly the crazyhouse3 startfen token [NPn] to [PNn] and nothing else. Replay both the unchanged selected set and the declared full control in a fresh lease.",
+  "strength_claim": false,
+  "openbench_evidence": false,
+  "release_claim": false
+}
