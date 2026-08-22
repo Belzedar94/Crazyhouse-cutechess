@@ -1,0 +1,126 @@
+{
+  "schema": "crazyhouse-referee-integrated-nongrid/v1",
+  "created_utc": "2026-08-22T14:46:07.2164774Z",
+  "evidence_class": "E1_ENGINEERING",
+  "purpose": "Authenticate the staged Crazyhouse referee corrections together while preserving the explicitly declared preexisting Grid failure outside Crazyhouse gate credit.",
+  "source_boundary": {
+    "candidate_commit": "066cf50bfdc586d3db962b21ff0d9f5fd94be026",
+    "candidate_tree": "88f2cfb69ed1bbc9a837fe8edcfde614f7e5386f",
+    "status_lines": 0,
+    "cmake": {
+      "path": "CMakeLists.txt",
+      "bytes": 13998,
+      "sha256": "83420efc0635122897eea9aebae4c74134154f22b39324aa61338c81f3c8632e"
+    }
+  },
+  "prerequisites": {
+    "lf_only_stream": {
+      "path": "receipts/resources/p4-referee-cli-lf-diagnostic-t1-end-185.json",
+      "bytes": 4450,
+      "sha256": "36ca67c3517de46c600c8a3a3287e7e2894bf6e33c27f8f6faa994771d818fc7",
+      "result": "PASS_EXACT_LF_ONLY_CONFORMANCE_STREAM"
+    },
+    "pregame_failure_boundary": {
+      "path": "receipts/resources/p4-referee-pregame-green-t1-end-188.json",
+      "bytes": 5534,
+      "sha256": "d8d10a090c8248128532f2b3f9259c084e344886d1de96862cf6f5a3b7b4871a",
+      "result": "PASS_PREGAME_FAILURE_BOUNDARY"
+    },
+    "rejected_unclassified_integration": {
+      "path": "receipts/resources/p4-referee-integrated-regression-t1-end-189.json",
+      "bytes": 5561,
+      "sha256": "5a91d1632f6de985d9b844129efc4b5e87afecd9a3344c9f43dc3e619ce20b16",
+      "result": "REJECTED_INTEGRATED_REGRESSION_11_OF_12",
+      "gate_credit": false
+    },
+    "parent_differential": {
+      "path": "receipts/resources/p4-referee-chessboard-parent-t1-end-191.json",
+      "bytes": 5597,
+      "sha256": "7ccda797c2444d6d5685986904a89f358ce4d09a8aab004ad360f9942e7f8ad5",
+      "result": "PASS_PARENT_FAILURE_SET_MATCHES_CANDIDATE"
+    },
+    "crazyhouse_chessboard_migration": {
+      "path": "receipts/resources/p4-referee-chessboard-migration-green-replay-t1-end-193.json",
+      "bytes": 6554,
+      "sha256": "83cad4534fdc5cc370169cf4290435492b1454f9b44466400c8aaecd60af9a1d",
+      "selected": { "passed": 9, "failed": 0, "skipped": 0 },
+      "full": { "passed": 274, "failed": 1, "skipped": 0 },
+      "full_only_failure": "tst_Board::perft(grid pos2)"
+    }
+  },
+  "build_contract": {
+    "configuration": "Debug",
+    "fresh_namespace": true,
+    "parallelism": 1,
+    "targets": [
+      "test_chessboard",
+      "test_crazyhouseprofile",
+      "test_crazyhousepregamefailure",
+      "test_crazyhouseclicontract",
+      "test_tb",
+      "test_sprt",
+      "test_mersenne",
+      "test_tournamentplayer",
+      "test_tournamentpair",
+      "test_polyglotbook",
+      "test_xboardengine",
+      "test_pipereader"
+    ],
+    "expected_configure_exit": 0,
+    "expected_build_exit": 0
+  },
+  "test_contract": {
+    "ctest_inventory": {
+      "expected_total": 12,
+      "expected_names": [
+        "test_chessboard",
+        "test_crazyhouseprofile",
+        "test_crazyhousepregamefailure",
+        "test_crazyhouseclicontract",
+        "test_tb",
+        "test_sprt",
+        "test_mersenne",
+        "test_tournamentplayer",
+        "test_tournamentpair",
+        "test_polyglotbook",
+        "test_xboardengine",
+        "test_pipereader"
+      ]
+    },
+    "nongrid_ctest": {
+      "command_filter": "ctest -E ^test_chessboard$",
+      "expected_exit": 0,
+      "expected_passed": 11,
+      "expected_failed": 0
+    },
+    "selected_chessboard": {
+      "rows": [
+        "moveStrings:crazyhouse1",
+        "moveStrings:crazyhouse2",
+        "moveStrings:crazyhouse3",
+        "moveStrings:crazyhouse4",
+        "moveStrings:crazyhouse5",
+        "perft:crazyhouse startpos",
+        "perft:crazyhouse promo1"
+      ],
+      "expected_exit": 0,
+      "expected_passed_including_init_cleanup": 9,
+      "expected_failed": 0,
+      "expected_skipped": 0
+    }
+  },
+  "grid_exception": {
+    "id": "tst_Board::perft(grid pos2)",
+    "actual": 1853380,
+    "expected": 1853429,
+    "reproduced_at_parent": true,
+    "fixture_or_behavior_may_change": false,
+    "excluded_from_crazyhouse_gate_credit": true,
+    "not_ci_green": true
+  },
+  "pass_rule": "PASS only if the fresh build succeeds, CTest enumerates the exact twelve names, all eleven non-chessboard tests pass, the seven selected Crazyhouse rows pass, all raw outputs and artifacts are hash-pinned, and source remains clean. The result closes only the staged integrated Crazyhouse referee sub-boundary.",
+  "optional_stopping": false,
+  "strength_claim": false,
+  "openbench_evidence": false,
+  "release_claim": false
+}
