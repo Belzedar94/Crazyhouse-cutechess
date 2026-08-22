@@ -37,7 +37,7 @@
 
 namespace {
 
-const char* const FixtureSchema = "crazyhouse-referee-bestmove-contract/v2";
+const char* const FixtureSchema = "crazyhouse-referee-bestmove-contract/v3";
 const char* const ProfileId = "LICHESS_CRAZYHOUSE_2026_08_12";
 const char* const ProfileHash = "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68";
 const char* const ChallengePrefix = "setoption name CrazyhouseCapabilityNonce value ";
@@ -403,7 +403,7 @@ void tst_CrazyhouseBestmoveContract::initTestCase()
 	QVERIFY2(!m_fixture.isEmpty(), qPrintable(error));
 	QCOMPARE(m_fixture.value("schema").toString(), QString::fromLatin1(FixtureSchema));
 	QCOMPARE(m_fixture.value("observation_timeout_ms").toInt(), 25000);
-	QCOMPARE(m_fixture.value("cases").toArray().size(), 10);
+	QCOMPARE(m_fixture.value("cases").toArray().size(), 12);
 	if (m_artifactRoot.isEmpty())
 	{
 		m_temporaryRoot.reset(new QTemporaryDir);

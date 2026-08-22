@@ -1,0 +1,210 @@
+{
+  "schema": "crazyhouse-referee-bestmove-contract/v3",
+  "created_utc": "2026-08-22T19:07:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "profile": {
+    "id": "LICHESS_CRAZYHOUSE_2026_08_12",
+    "sha256": "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68"
+  },
+  "authority": {
+    "uci_protocol": {
+      "url": "https://wbec-ridderkerk.nl/html/UCIProtocol.html",
+      "finding": "The engine-to-GUI null move is serialized as 0000."
+    },
+    "official_stockfish_derived_product": {
+      "commit": "1fa188ba3c6e6324d1cb8952302ce0c07f96868c",
+      "tree": "5eaba830b7f83c649f08a1d9e1f3cb984fe04765",
+      "path": "src/uci.cpp",
+      "bytes": 29602,
+      "sha256": "b5dfe243e91a273b6f3ef576d558bd625e92dd35b9176e5fb53d5420d27d0735",
+      "finding": "UCIEngine::move serializes Move::none as (none) and Move::null as 0000."
+    }
+  },
+  "grammar": {
+    "line": "bestmove <recognized-crazyhouse-uci-or-sentinel> [ponder <recognized-crazyhouse-uci-or-sentinel>] followed by LF or CRLF and no other token",
+    "board_move": "[a-h][1-8][a-h][1-8][qrbn]?",
+    "drop_move": "[PNBRQpnbrq]@[a-h][1-8]",
+    "sentinels": ["0000", "(none)"],
+    "canonical_drop": "uppercase role for either side",
+    "classification": {
+      "complete_malformed_line": "protocol_failure",
+      "recognized_syntax_but_illegal_move": "illegal_move",
+      "ongoing_position_sentinel": "illegal_move",
+      "empty_ponder_sentinel": "accepted_without_ponder",
+      "no_line_terminator": "framing_liveness_timeout"
+    },
+    "protocol_error_code": "CH_BESTMOVE_GRAMMAR"
+  },
+  "source_boundary": {
+    "behavior_parent_commit": "63040d2ce9405f2d03c22eedc168ad3aea3fbc45",
+    "behavior_parent_tree": "24844fb57bd3447b252547225d4c89f5274a42a1",
+    "behavior_files_may_change_in_fixture_commit": false,
+    "supersedes_fixture": {
+      "path": "tests/crazyhouse/g4-referee-bestmove-contract-v2.json",
+      "bytes": 8047,
+      "sha256": "5547e8c0fafb2769325eb4c2b84810cd3b92ccf0d2db7fb94626ee9099c7c5fc"
+    },
+    "cross_suite_regression_receipt": {
+      "path": "receipts/resources/p4-referee-standard-uci-control-t1-end-209.json",
+      "bytes": 7319,
+      "sha256": "2f567106e5aef5852ef026e6e93843c712448792a28ad7d03d38e5c7d06a0d41"
+    },
+    "expected_red": {
+      "qtest_passed_including_init_cleanup": 11,
+      "qtest_failed": 3,
+      "qtest_skipped": 0,
+      "passed_rows": [
+        "CH-G4-REF-BESTMOVE-DROP-UPPER",
+        "CH-G4-REF-BESTMOVE-DROP-LOWER",
+        "CH-G4-REF-BESTMOVE-PONDER-VALID",
+        "CH-G4-REF-BESTMOVE-SAN",
+        "CH-G4-REF-BESTMOVE-DECORATED-UCI",
+        "CH-G4-REF-BESTMOVE-TRAILING-JUNK",
+        "CH-G4-REF-BESTMOVE-MALFORMED-PONDER",
+        "CH-G4-REF-BESTMOVE-NO-TERMINATOR",
+        "CH-G4-REF-BESTMOVE-STRICT-UCI-ILLEGAL"
+      ],
+      "failed_rows": [
+        "CH-G4-REF-BESTMOVE-NONE-ONGOING",
+        "CH-G4-REF-BESTMOVE-ZERO-ONGOING",
+        "CH-G4-REF-BESTMOVE-PONDER-ZERO"
+      ],
+      "capability_suite": { "passed": 13, "failed": 1, "skipped": 0, "failed_row": "positive-nonce-bound" }
+    },
+    "required_green": {
+      "qtest_passed_including_init_cleanup": 14,
+      "qtest_failed": 0,
+      "qtest_skipped": 0,
+      "capability_suite": { "passed": 14, "failed": 0, "skipped": 0 }
+    }
+  },
+  "cases": [
+    {
+      "id": "CH-G4-REF-BESTMOVE-DROP-UPPER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "expected_ponderhit": false
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-DROP-LOWER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove n@e4\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "expected_ponderhit": false
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-PONDER-VALID",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4 ponder h8g8\n",
+      "black_wire": "bestmove h8g8\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "canonical_ponder": "h8g8",
+      "expected_ponderhit": true
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-PONDER-ZERO",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4 ponder 0000\n",
+      "black_wire": "bestmove h8g8\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "expected_ponderhit": false
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-SAN",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove Qg7#\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-DECORATED-UCI",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7+\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-TRAILING-JUNK",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7 junk\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-MALFORMED-PONDER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4 ponder\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-NONE-ONGOING",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove (none)\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "illegal_move",
+      "expected_move": "(none)",
+      "expected_termination": "illegal move"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-ZERO-ONGOING",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove 0000\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "illegal_move",
+      "expected_move": "0000",
+      "expected_termination": "illegal move"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-NO-TERMINATOR",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "timeout",
+      "expected_termination": "time forfeit"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-STRICT-UCI-ILLEGAL",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6f6\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "illegal_move",
+      "expected_move": "g6f6",
+      "expected_termination": "illegal move"
+    }
+  ],
+  "pass_rule": "Malformed complete lines fail with ProtocolFailure and CH_BESTMOVE_GRAMMAR. Recognized 0000 and (none) sentinels on an ongoing position fail as IllegalMove. A 0000 ponder sentinel accepts the main move without entering ponder. Legal drops remain canonical, strict but illegal coordinates remain IllegalMove, and unterminated bytes end as time forfeit without becoming a move.",
+  "scope": "Crazyhouse complete-line bestmove grammar, sentinel compatibility, positional legality and unterminated-framing liveness. This is E1 correctness evidence only.",
+  "strength_claim": false,
+  "openbench_evidence": false,
+  "release_claim": false,
+  "observation_timeout_ms": 25000,
+  "ctest_timeout_seconds": 40
+}
