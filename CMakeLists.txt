@@ -357,6 +357,18 @@ if(WITH_TESTS)
 			--expected-config $<CONFIG>
 	)
 	set_tests_properties(test_crazyhouseclicontract PROPERTIES TIMEOUT 15)
+	add_executable(test_crazyhousecapabilitycontract
+		projects/cli/tests/crazyhousecapabilitycontract/tst_crazyhousecapabilitycontract.cpp
+	)
+	target_link_libraries(test_crazyhousecapabilitycontract Qt::Core Qt::Test)
+	add_dependencies(test_crazyhousecapabilitycontract cli)
+	add_test(
+		NAME test_crazyhousecapabilitycontract
+		COMMAND test_crazyhousecapabilitycontract
+			--cli $<TARGET_FILE:cli>
+			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-capability-ingress-v1.json
+	)
+	set_tests_properties(test_crazyhousecapabilitycontract PROPERTIES TIMEOUT 120)
 	add_unit_test(tb projects/lib/tests/tb/tst_tb.cpp)
 	add_unit_test(sprt projects/lib/tests/sprt/tst_sprt.cpp)
 	add_unit_test(mersenne projects/lib/tests/mersenne/tst_mersenne.cpp)

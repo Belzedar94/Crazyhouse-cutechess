@@ -1,0 +1,161 @@
+{
+  "schema": "crazyhouse-referee-capability-ingress-cases/v1",
+  "created_utc": "2026-08-22T15:12:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "profile": {
+    "id": "LICHESS_CRAZYHOUSE_2026_08_12",
+    "sha256": "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68"
+  },
+  "protocol": {
+    "activation": "A UCI engine advertising support for crazyhouse must complete this barrier during protocol startup, before the referee marks it ready for any game.",
+    "required_declarations": [
+      "option name CrazyhouseProfile type string default LICHESS_CRAZYHOUSE_2026_08_12",
+      "option name CrazyhouseProfileHash type string default d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68",
+      "option name CrazyhouseCapabilityNonce type string default none"
+    ],
+    "challenge": "setoption name CrazyhouseCapabilityNonce value <32 lowercase hexadecimal characters>",
+    "acknowledgement": "info string CrazyhouseCapabilityAck <profile-id> <profile-sha256> <nonce>",
+    "barrier": "The referee sends isready after the nonce challenge and accepts exactly one byte-token-exact acknowledgement on that engine channel before the matching readyok.",
+    "freshness": "Each UCI process receives a fresh nonce. The two actors in one match must receive distinct nonces, and two fresh positive matches must have disjoint nonce sets.",
+    "failure_boundary": "Any declaration or acknowledgement failure disconnects the engine before it is ready; ucinewgame, position, go, game-start markers, clocks and PGN game artifacts are forbidden.",
+    "non_crazyhouse_scope": "An engine that does not advertise crazyhouse follows the unchanged UCI startup path."
+  },
+  "source_boundary": {
+    "candidate_commit": "aa28b85724fb477d24438579ee9d17a882b086fc",
+    "candidate_tree": "5b3c956f0b2db6f3457524d9cedd069f890e4e01",
+    "behavior_files_may_change_in_fixture_commit": false,
+    "expected_red": {
+      "qtest_passed_including_init_cleanup": 2,
+      "qtest_failed": 11,
+      "qtest_skipped": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "missing-declarations",
+      "white_mode": "missing-declarations",
+      "black_mode": "missing-declarations",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_PROFILE_COUNT",
+      "challenge_expected": false,
+      "ack_count_per_actor": 0,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "wrong-profile-declaration",
+      "white_mode": "wrong-profile-declaration",
+      "black_mode": "wrong-profile-declaration",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_PROFILE_VALUE",
+      "challenge_expected": false,
+      "ack_count_per_actor": 0,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "wrong-hash-declaration",
+      "white_mode": "wrong-hash-declaration",
+      "black_mode": "wrong-hash-declaration",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_HASH_VALUE",
+      "challenge_expected": false,
+      "ack_count_per_actor": 0,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "duplicate-profile-declaration",
+      "white_mode": "duplicate-profile-declaration",
+      "black_mode": "duplicate-profile-declaration",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_PROFILE_COUNT",
+      "challenge_expected": false,
+      "ack_count_per_actor": 0,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "duplicate-nonce-declaration",
+      "white_mode": "duplicate-nonce-declaration",
+      "black_mode": "duplicate-nonce-declaration",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_NONCE_COUNT",
+      "challenge_expected": false,
+      "ack_count_per_actor": 0,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "missing-acknowledgement",
+      "white_mode": "missing-acknowledgement",
+      "black_mode": "missing-acknowledgement",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_ACK_COUNT",
+      "challenge_expected": true,
+      "ack_count_per_actor": 0,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "wrong-acknowledgement",
+      "white_mode": "wrong-acknowledgement",
+      "black_mode": "wrong-acknowledgement",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_ACK_VALUE",
+      "challenge_expected": true,
+      "ack_count_per_actor": 1,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "stale-acknowledgement",
+      "white_mode": "stale-acknowledgement",
+      "black_mode": "stale-acknowledgement",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_ACK_VALUE",
+      "challenge_expected": true,
+      "ack_count_per_actor": 1,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "duplicate-acknowledgement",
+      "white_mode": "duplicate-acknowledgement",
+      "black_mode": "duplicate-acknowledgement",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_ACK_COUNT",
+      "challenge_expected": true,
+      "ack_count_per_actor": 2,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "cross-engine-acknowledgement",
+      "white_mode": "cross-engine-acknowledgement",
+      "black_mode": "cross-engine-acknowledgement",
+      "expected_exit": 3,
+      "expected_error": "CH_CAP_ACK_VALUE",
+      "challenge_expected": true,
+      "ack_count_per_actor": 1,
+      "positive": false,
+      "runs": 1
+    },
+    {
+      "id": "positive-nonce-bound",
+      "white_mode": "positive",
+      "black_mode": "positive",
+      "expected_exit": 0,
+      "expected_error": "",
+      "challenge_expected": true,
+      "ack_count_per_actor": 1,
+      "positive": true,
+      "runs": 2
+    }
+  ],
+  "pass_rule": "All ten negative cases must fail closed at the declared boundary with their exact typed error, and both positive runs must cross the barrier with distinct fresh per-engine nonces before the diagnostic illegal move. The same actor executable, fixture and match harness are used for expected-red and required-green observations.",
+  "scope": "Capability ingress only. This does not certify bestmove grammar, move legality, clocks, history, PGN semantics beyond the boundary markers, strength, OpenBench or release.",
+  "strength_claim": false,
+  "openbench_evidence": false,
+  "release_claim": false
+}
