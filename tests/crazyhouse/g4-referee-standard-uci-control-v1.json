@@ -1,0 +1,58 @@
+{
+  "schema": "crazyhouse-referee-standard-uci-control/v1",
+  "created_utc": "2026-08-22T17:20:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "purpose": "Prove that the Crazyhouse capability ingress extension leaves the startup path unchanged for a standard UCI engine that does not advertise Crazyhouse support.",
+  "source_boundary": {
+    "candidate_commit": "a5bd34ae30a93a3f6bcdc8923f983064e2cfd98d",
+    "candidate_tree": "8e2053ff6996e178d9aa59dfe6e25f208bdd9a8c",
+    "behavior_files_may_change_in_this_commit": false,
+    "test_only_files": [
+      "CMakeLists.txt",
+      "projects/cli/tests/crazyhousecapabilitycontract/tst_crazyhousecapabilitycontract.cpp",
+      "tests/crazyhouse/g4-referee-standard-uci-control-v1.json"
+    ]
+  },
+  "case": {
+    "id": "standard-no-variant-advertisement",
+    "variant": "standard",
+    "white_mode": "standard-no-variant",
+    "black_mode": "standard-no-variant",
+    "expected_exit": 0,
+    "expected_result": "0-1",
+    "expected_termination": "illegal move",
+    "required_engine_inputs": [
+      "uci",
+      "isready",
+      "ucinewgame",
+      "position startpos",
+      "go <clock arguments>"
+    ],
+    "forbidden_engine_inputs": [
+      "setoption name UCI_Variant",
+      "setoption name CrazyhouseProfile",
+      "setoption name CrazyhouseProfileHash",
+      "setoption name CrazyhouseCapabilityNonce"
+    ],
+    "required_engine_outputs": [
+      "id name <actor name>",
+      "id author Crazyhouse-Stockfish",
+      "uciok",
+      "readyok",
+      "bestmove 0000"
+    ],
+    "forbidden_engine_outputs": [
+      "option name UCI_Variant",
+      "option name CrazyhouseProfile",
+      "option name CrazyhouseProfileHash",
+      "option name CrazyhouseCapabilityNonce",
+      "info string CrazyhouseCapabilityAck"
+    ],
+    "pgn_variant_tag_forbidden": true
+  },
+  "pass_rule": "Both actors must complete the ordinary standard-UCI readiness and game-start sequence without any Crazyhouse option, challenge or acknowledgement. The match must start and finish through the diagnostic illegal move, with standard PGN output and no Variant tag.",
+  "scope": "Non-Crazyhouse startup regression control only. This does not certify Crazyhouse bestmove grammar, move legality, clocks, strength, OpenBench or release.",
+  "strength_claim": false,
+  "openbench_evidence": false,
+  "release_claim": false
+}

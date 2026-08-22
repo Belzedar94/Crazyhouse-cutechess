@@ -42,6 +42,7 @@
 namespace {
 
 const char* const FixtureSchema = "crazyhouse-referee-capability-ingress-cases/v1";
+const char* const ControlFixtureSchema = "crazyhouse-referee-standard-uci-control/v1";
 const char* const ProfileId = "LICHESS_CRAZYHOUSE_2026_08_12";
 const char* const ProfileHash = "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68";
 const char* const ZeroNonce = "00000000000000000000000000000000";
@@ -197,8 +198,15 @@ int runActor(const QStringList& arguments)
 		if (line == "uci")
 		{
 			if (!emitLine("id name " + name)
-			||  !emitLine("id author Crazyhouse-Stockfish")
-			||  !emitLine("option name UCI_Variant type combo default chess var chess var crazyhouse"))
+			||  !emitLine("id author Crazyhouse-Stockfish"))
+				return 3;
+			if (mode == "standard-no-variant")
+			{
+				if (!emitLine("uciok"))
+					return 3;
+				continue;
+			}
+			if (!emitLine("option name UCI_Variant type combo default chess var chess var crazyhouse"))
 				return 3;
 			if (mode == "missing-declarations")
 			{
@@ -372,7 +380,8 @@ struct MatchObservation
 MatchObservation runMatch(const QString& cliPath,
 				  const QString& root,
 				  const QString& whiteMode,
-				  const QString& blackMode)
+				  const QString& blackMode,
+				  const QString& variant)
 {
 	MatchObservation observation;
 	if (!QDir().mkpath(root))
@@ -393,7 +402,7 @@ MatchObservation runMatch(const QString& cliPath,
 		"arg=--name", "arg=cap-black", "arg=--log", "arg=" + blackLog,
 		"arg=--shared-dir", "arg=" + root, "arg=--peer-name", "arg=cap-white", "proto=uci",
 		"-each", "tc=60+0", "timemargin=1000",
-		"-variant", "crazyhouse",
+		"-variant", variant,
 		"-concurrency", "1",
 		"-games", "1",
 		"-rounds", "1",
@@ -452,9 +461,11 @@ class tst_CrazyhouseCapabilityContract : public QObject
 	public:
 		tst_CrazyhouseCapabilityContract(const QString& cliPath,
 								 const QString& fixturePath,
+								 const QString& controlFixturePath,
 								 const QString& artifactRoot)
 			: m_cliPath(cliPath),
 			  m_fixturePath(fixturePath),
+			  m_controlFixturePath(controlFixturePath),
 			  m_artifactRoot(artifactRoot)
 		{
 		}
@@ -463,13 +474,16 @@ class tst_CrazyhouseCapabilityContract : public QObject
 		void initTestCase();
 		void capabilityContract_data() const;
 		void capabilityContract();
+		void standardUciControl();
 
 	private:
 		QString m_cliPath;
 		QString m_fixturePath;
+		QString m_controlFixturePath;
 		QString m_artifactRoot;
 		QScopedPointer<QTemporaryDir> m_temporaryRoot;
 		QJsonObject m_fixture;
+		QJsonObject m_controlFixture;
 };
 
 
@@ -481,6 +495,12 @@ void tst_CrazyhouseCapabilityContract::initTestCase()
 	QVERIFY2(!m_fixture.isEmpty(), qPrintable(error));
 	QCOMPARE(m_fixture.value("schema").toString(), QString::fromLatin1(FixtureSchema));
 	QCOMPARE(m_fixture.value("cases").toArray().size(), 11);
+	error.clear();
+	m_controlFixture = loadFixture(m_controlFixturePath, &error);
+	QVERIFY2(!m_controlFixture.isEmpty(), qPrintable(error));
+	QCOMPARE(m_controlFixture.value("schema").toString(),
+		 QString::fromLatin1(ControlFixtureSchema));
+	QVERIFY(m_controlFixture.value("case").isObject());
 	if (m_artifactRoot.isEmpty())
 	{
 		m_temporaryRoot.reset(new QTemporaryDir);
@@ -540,7 +560,7 @@ void tst_CrazyhouseCapabilityContract::capabilityContract()
 	{
 		const QString root = QDir(m_artifactRoot).filePath(
 			QString("%1/run-%2").arg(caseId).arg(run));
-		observations.append(runMatch(m_cliPath, root, whiteMode, blackMode));
+		observations.append(runMatch(m_cliPath, root, whiteMode, blackMode, "crazyhouse"));
 	}
 
 	QSet<QString> freshNonces;
@@ -626,6 +646,77 @@ void tst_CrazyhouseCapabilityContract::capabilityContract()
 }
 
 
+void tst_CrazyhouseCapabilityContract::standardUciControl()
+{
+	const QJsonObject testCase = m_controlFixture.value("case").toObject();
+	const QString caseId = testCase.value("id").toString();
+	const QString root = QDir(m_artifactRoot).filePath(caseId + "/run-1");
+	const MatchObservation observation = runMatch(
+		m_cliPath,
+		root,
+		testCase.value("white_mode").toString(),
+		testCase.value("black_mode").toString(),
+		testCase.value("variant").toString());
+
+	QVERIFY(observation.started);
+	QVERIFY(!observation.timedOut);
+	QCOMPARE(observation.exitStatus, QProcess::NormalExit);
+	QCOMPARE(observation.exitCode, testCase.value("expected_exit").toInt());
+	QVERIFY2(observation.standardError.isEmpty(), observation.standardError.constData());
+	QVERIFY(observation.white.valid);
+	QVERIFY(observation.black.valid);
+	QVERIFY(observation.white.sequenceExact);
+	QVERIFY(observation.black.sequenceExact);
+
+	const QJsonArray forbiddenInputs = testCase.value("forbidden_engine_inputs").toArray();
+	const QJsonArray forbiddenOutputs = testCase.value("forbidden_engine_outputs").toArray();
+	for (const ActorObservation* actor: {&observation.white, &observation.black})
+	{
+		QVERIFY(actor->inputs.contains("uci"));
+		QVERIFY(actor->inputs.contains("isready"));
+		QVERIFY(actor->inputs.contains("ucinewgame"));
+		QVERIFY(actor->inputs.contains("position startpos"));
+		QVERIFY(actor->outputs.contains("id author Crazyhouse-Stockfish"));
+		QVERIFY(actor->outputs.contains("uciok"));
+		QVERIFY(actor->outputs.contains("readyok"));
+		QVERIFY(actor->challengeNonce.isEmpty());
+		QVERIFY(actor->ackProfiles.isEmpty());
+		QVERIFY(actor->ackHashes.isEmpty());
+		QVERIFY(actor->ackNonces.isEmpty());
+		for (const QJsonValue& value: forbiddenInputs)
+		{
+			const QString prefix = value.toString();
+			QVERIFY(std::none_of(actor->inputs.cbegin(), actor->inputs.cend(),
+				[&](const QString& line) { return line.startsWith(prefix); }));
+		}
+		for (const QJsonValue& value: forbiddenOutputs)
+		{
+			const QString prefix = value.toString();
+			QVERIFY(std::none_of(actor->outputs.cbegin(), actor->outputs.cend(),
+				[&](const QString& line) { return line.startsWith(prefix); }));
+		}
+	}
+	QVERIFY(observation.white.outputs.contains("id name cap-white"));
+	QVERIFY(observation.black.outputs.contains("id name cap-black"));
+	QVERIFY(std::any_of(observation.white.inputs.cbegin(), observation.white.inputs.cend(),
+		[](const QString& line) { return line.startsWith("go "); })
+	     || std::any_of(observation.black.inputs.cbegin(), observation.black.inputs.cend(),
+		[](const QString& line) { return line.startsWith("go "); }));
+	QVERIFY(observation.white.outputs.contains("bestmove 0000")
+	     || observation.black.outputs.contains("bestmove 0000"));
+
+	const QByteArray combined = observation.standardOutput + '\n' + observation.standardError;
+	QVERIFY(combined.contains("Started game 1 of 1"));
+	QVERIFY(combined.contains("Finished game 1"));
+	QVERIFY(observation.pgnExists);
+	QVERIFY(!observation.pgn.contains("[Variant \""));
+	QVERIFY(observation.pgn.contains(QString("[Result \"%1\"]")
+		.arg(testCase.value("expected_result").toString()).toUtf8()));
+	QVERIFY(observation.pgn.contains(QString("[Termination \"%1\"]")
+		.arg(testCase.value("expected_termination").toString()).toUtf8()));
+}
+
+
 int main(int argc, char* argv[])
 {
 	QCoreApplication application(argc, argv);
@@ -635,13 +726,15 @@ int main(int argc, char* argv[])
 
 	QString cliPath;
 	QString fixturePath;
+	QString controlFixturePath;
 	QString artifactRoot;
 	QStringList qtestArguments;
 	qtestArguments.append(input.value(0));
 	for (int i = 1; i < input.size(); ++i)
 	{
 		const QString argument = input.at(i);
-		if (argument == "--cli" || argument == "--fixture" || argument == "--artifact-root")
+		if (argument == "--cli" || argument == "--fixture"
+		||  argument == "--control-fixture" || argument == "--artifact-root")
 		{
 			if (++i >= input.size())
 				return 2;
@@ -649,13 +742,15 @@ int main(int argc, char* argv[])
 				cliPath = input.at(i);
 			else if (argument == "--fixture")
 				fixturePath = input.at(i);
+			else if (argument == "--control-fixture")
+				controlFixturePath = input.at(i);
 			else
 				artifactRoot = input.at(i);
 		}
 		else
 			qtestArguments.append(argument);
 	}
-	if (cliPath.isEmpty() || fixturePath.isEmpty())
+	if (cliPath.isEmpty() || fixturePath.isEmpty() || controlFixturePath.isEmpty())
 		return 2;
 
 	QVector<QByteArray> argumentStorage;
@@ -665,7 +760,8 @@ int main(int argc, char* argv[])
 	for (QByteArray& argument: argumentStorage)
 		argumentPointers.append(argument.data());
 
-	tst_CrazyhouseCapabilityContract test(cliPath, fixturePath, artifactRoot);
+	tst_CrazyhouseCapabilityContract test(
+		cliPath, fixturePath, controlFixturePath, artifactRoot);
 	return QTest::qExec(&test, argumentPointers.size(), argumentPointers.data());
 }
 

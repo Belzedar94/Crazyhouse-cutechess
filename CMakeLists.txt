@@ -367,6 +367,7 @@ if(WITH_TESTS)
 		COMMAND test_crazyhousecapabilitycontract
 			--cli $<TARGET_FILE:cli>
 			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-capability-ingress-v1.json
+			--control-fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-standard-uci-control-v1.json
 	)
 	set_tests_properties(test_crazyhousecapabilitycontract PROPERTIES TIMEOUT 120)
 	add_unit_test(tb projects/lib/tests/tb/tst_tb.cpp)
