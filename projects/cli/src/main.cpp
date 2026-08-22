@@ -767,7 +767,10 @@ int main(int argc, char* argv[])
 	s_match = parseMatch(arguments, &app);
 	if (s_match == nullptr)
 		return 1;
-	QObject::connect(s_match, SIGNAL(finished()), &app, SLOT(quit()));
+	QObject::connect(s_match, &EngineMatch::finished, &app, [&app]()
+	{
+		app.exit(s_match->exitCode());
+	});
 
 	s_match->start();
 	return app.exec();

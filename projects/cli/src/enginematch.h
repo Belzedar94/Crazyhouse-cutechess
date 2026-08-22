@@ -43,6 +43,7 @@ class EngineMatch : public QObject
 		void setRatingInterval(int interval);
 		void setOutcomeInterval(int interval);
 		void setBookMode(OpeningBook::AccessMode mode);
+		int exitCode() const;
 
 		void start();
 		void stop();
@@ -64,6 +65,7 @@ class EngineMatch : public QObject
 		bool m_debug;
 		int m_ratingInterval;
 		int m_outcomeInterval;
+		int m_exitCode;
 		OpeningBook::AccessMode m_bookMode;
 		QMap<QString, OpeningBook*> m_books;
 		QElapsedTimer m_startTime;

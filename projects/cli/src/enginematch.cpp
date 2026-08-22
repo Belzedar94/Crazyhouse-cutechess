@@ -17,6 +17,7 @@
 
 #include "enginematch.h"
 #include <QMultiMap>
+#include <QStringList>
 #include <chessplayer.h>
 #include <playerbuilder.h>
 #include <chessgame.h>
@@ -32,6 +33,7 @@ EngineMatch::EngineMatch(Tournament* tournament, QObject* parent)
 	  m_debug(false),
 	  m_ratingInterval(0),
 	  m_outcomeInterval(0),
+	  m_exitCode(0),
 	  m_bookMode(OpeningBook::Ram)
 {
 	Q_ASSERT(tournament != nullptr);
@@ -107,6 +109,11 @@ void EngineMatch::setBookMode(OpeningBook::AccessMode mode)
 	m_bookMode = mode;
 }
 
+int EngineMatch::exitCode() const
+{
+	return m_exitCode;
+}
+
 void EngineMatch::onGameStarted(ChessGame* game, int number)
 {
 	Q_ASSERT(game != nullptr);
@@ -162,6 +169,23 @@ void EngineMatch::onTournamentFinished()
 	QString error = m_tournament->errorString();
 	if (!error.isEmpty())
 		qWarning("%s", qUtf8Printable(error));
+	static const QStringList capabilityErrors =
+	{
+		"CH_CAP_PROFILE_COUNT",
+		"CH_CAP_PROFILE_VALUE",
+		"CH_CAP_HASH_VALUE",
+		"CH_CAP_NONCE_COUNT",
+		"CH_CAP_ACK_COUNT",
+		"CH_CAP_ACK_VALUE"
+	};
+	for (const QString& capabilityError : capabilityErrors)
+	{
+		if (error.contains(capabilityError))
+		{
+			m_exitCode = 3;
+			break;
+		}
+	}
 
 	qInfo("Finished match");
 	connect(m_tournament->gameManager(), SIGNAL(finished()),

@@ -80,6 +80,12 @@ class LIB_EXPORT UciEngine : public ChessEngine
 		void setPonderMove(const QString& moveString);
 		QString directPv(const QVarLengthArray<QStringRef>& tokens);
 		QString sanPv(const QVarLengthArray<QStringRef>& tokens);
+		bool recordCrazyhouseCapabilityDeclaration(
+			const QString& line, const EngineOption* option);
+		bool validateCrazyhouseCapabilityDeclarations();
+		void startCrazyhouseCapabilityBarrier();
+		void failCrazyhouseCapability(const char* errorCode);
+		QString crazyhouseCapabilityAcknowledgement() const;
 		
 		QString m_variantOption;
 		QString m_startFen;
@@ -99,6 +105,12 @@ class LIB_EXPORT UciEngine : public ChessEngine
 		bool m_rePing;
 		MoveEvaluation m_currentEval;
 		QStringList m_comboVariants;
+		QStringList m_crazyhouseProfileDeclarations;
+		QStringList m_crazyhouseHashDeclarations;
+		QStringList m_crazyhouseNonceDeclarations;
+		QStringList m_crazyhouseAcknowledgements;
+		QString m_crazyhouseCapabilityNonce;
+		bool m_crazyhouseCapabilityBarrierPending;
 };
 
 #endif // UCIENGINE_H
