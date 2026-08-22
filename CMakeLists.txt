@@ -379,9 +379,9 @@ if(WITH_TESTS)
 		NAME test_crazyhousebestmovecontract
 		COMMAND test_crazyhousebestmovecontract
 			--cli $<TARGET_FILE:cli>
-			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-bestmove-contract-v1.json
+			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-bestmove-contract-v2.json
 	)
-	set_tests_properties(test_crazyhousebestmovecontract PROPERTIES TIMEOUT 30)
+	set_tests_properties(test_crazyhousebestmovecontract PROPERTIES TIMEOUT 40)
 	add_unit_test(tb projects/lib/tests/tb/tst_tb.cpp)
 	add_unit_test(sprt projects/lib/tests/sprt/tst_sprt.cpp)
 	add_unit_test(mersenne projects/lib/tests/mersenne/tst_mersenne.cpp)

@@ -1,0 +1,199 @@
+{
+  "schema": "crazyhouse-referee-bestmove-contract/v2",
+  "created_utc": "2026-08-22T18:12:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "profile": {
+    "id": "LICHESS_CRAZYHOUSE_2026_08_12",
+    "sha256": "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68"
+  },
+  "grammar": {
+    "line": "bestmove <strict-crazyhouse-uci> [ponder <strict-crazyhouse-uci>] followed by LF or CRLF and no other token",
+    "board_move": "[a-h][1-8][a-h][1-8][qrbn]?",
+    "drop_move": "[PNBRQpnbrq]@[a-h][1-8]",
+    "canonical_drop": "uppercase role for either side",
+    "classification": {
+      "complete_malformed_line": "protocol_failure",
+      "strict_syntax_but_illegal_move": "illegal_move",
+      "no_line_terminator": "framing_liveness_timeout"
+    },
+    "protocol_error_code": "CH_BESTMOVE_GRAMMAR"
+  },
+  "source_boundary": {
+    "candidate_commit": "ce4449a063b5727f499017dd02efbb034daa0fd7",
+    "candidate_tree": "bc1d9d0ef5b9e669d0661c8ed003ee38ec518c2d",
+    "behavior_files_may_change_in_fixture_commit": false,
+    "fixture_origin": {
+      "path": "Crazyhouse-Stockfish/tests/crazyhouse/g4-referee-cases-v1.addendum.001.json",
+      "strict_bestmove_contract": true,
+      "empirical_correction_receipt": "receipts/resources/p4-referee-bestmove-red-t1-end-205.json"
+    },
+    "expected_red": {
+      "qtest_passed_including_init_cleanup": 6,
+      "qtest_failed": 6,
+      "qtest_skipped": 0,
+      "passed_rows": [
+        "CH-G4-REF-BESTMOVE-DROP-UPPER",
+        "CH-G4-REF-BESTMOVE-DROP-LOWER",
+        "CH-G4-REF-BESTMOVE-PONDER-VALID",
+        "CH-G4-REF-BESTMOVE-STRICT-UCI-ILLEGAL"
+      ],
+      "failed_rows": [
+        "CH-G4-REF-BESTMOVE-SAN",
+        "CH-G4-REF-BESTMOVE-DECORATED-UCI",
+        "CH-G4-REF-BESTMOVE-TRAILING-JUNK",
+        "CH-G4-REF-BESTMOVE-MALFORMED-PONDER",
+        "CH-G4-REF-BESTMOVE-NONE-ONGOING",
+        "CH-G4-REF-BESTMOVE-NO-TERMINATOR"
+      ]
+    },
+    "required_green": {
+      "qtest_passed_including_init_cleanup": 12,
+      "qtest_failed": 0,
+      "qtest_skipped": 0,
+      "passed_rows": [
+        "CH-G4-REF-BESTMOVE-DROP-UPPER",
+        "CH-G4-REF-BESTMOVE-DROP-LOWER",
+        "CH-G4-REF-BESTMOVE-PONDER-VALID",
+        "CH-G4-REF-BESTMOVE-SAN",
+        "CH-G4-REF-BESTMOVE-DECORATED-UCI",
+        "CH-G4-REF-BESTMOVE-TRAILING-JUNK",
+        "CH-G4-REF-BESTMOVE-MALFORMED-PONDER",
+        "CH-G4-REF-BESTMOVE-NONE-ONGOING",
+        "CH-G4-REF-BESTMOVE-NO-TERMINATOR",
+        "CH-G4-REF-BESTMOVE-STRICT-UCI-ILLEGAL"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "CH-G4-REF-BESTMOVE-DROP-UPPER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "expected_ponderhit": false
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-DROP-LOWER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove n@e4\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "expected_ponderhit": false
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-PONDER-VALID",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4 ponder h8g8\n",
+      "black_wire": "bestmove h8g8\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "accepted",
+      "canonical_move": "N@e4",
+      "canonical_ponder": "h8g8",
+      "expected_ponderhit": true
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-SAN",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove Qg7#\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-DECORATED-UCI",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7+\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-TRAILING-JUNK",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7 junk\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-MALFORMED-PONDER",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove N@e4 ponder\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-NONE-ONGOING",
+      "fen": "7k/8/8/8/8/8/8/K7[N] w - - 0 1",
+      "white_wire": "bestmove (none)\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "protocol_failure",
+      "expected_error": "CH_BESTMOVE_GRAMMAR",
+      "expected_termination": "protocol failure"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-NO-TERMINATOR",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6g7",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "timeout",
+      "expected_termination": "time forfeit"
+    },
+    {
+      "id": "CH-G4-REF-BESTMOVE-STRICT-UCI-ILLEGAL",
+      "fen": "7k/8/5KQ1/8/8/8/8/8[] w - - 0 1",
+      "white_wire": "bestmove g6f6\n",
+      "black_wire": "bestmove 0000\n",
+      "ponderhit_wire": "bestmove 0000\n",
+      "expected_class": "illegal_move",
+      "expected_move": "g6f6",
+      "expected_termination": "illegal move"
+    }
+  ],
+  "pass_rule": "Every complete malformed line must terminate before a move is accepted with ProtocolFailure and CH_BESTMOVE_GRAMMAR. A strict but illegal move must remain IllegalMove. Lowercase drops must remain accepted and propagate canonically. Valid ponder must produce a real ponderhit. Unterminated bytes must never become a move; after clock expiry and stop, the match must exit normally with a time-forfeit PGN inside the frozen observation envelope.",
+  "scope": "Complete-line bestmove grammar and legality plus the separate unterminated-framing liveness terminal. The 25-second test envelope only observes the existing post-stop watchdog path; it does not certify an official Crazyhouse time control, strength, OpenBench or release.",
+  "strength_claim": false,
+  "openbench_evidence": false,
+  "release_claim": false,
+  "observation_timeout_ms": 25000,
+  "ctest_timeout_seconds": 40,
+  "liveness": {
+    "scientific_boundary": "An unterminated byte sequence is not a complete bestmove line and cannot enter the grammar parser.",
+    "frozen_match_settings": {
+      "time_control": "1+0",
+      "time_margin_ms": 0,
+      "observed_go": "go wtime 1000 btime 1000",
+      "outer_observation_timeout_ms": 25000
+    },
+    "current_parent_mechanism": {
+      "clock_expiry_action": "send stop",
+      "engine_idle_watchdog_ms": 15000,
+      "observed_previous_outer_timeout_ms": 15000,
+      "previous_outer_timeout_was_too_short_to_observe_watchdog": true
+    },
+    "desired_contract": {
+      "cli_normal_exit": true,
+      "result_description_contains": "loses on time",
+      "pgn_termination": "time forfeit",
+      "accepted_move_after_unterminated_bytes": false,
+      "target_processes_after_exit": 0
+    },
+    "interpretation": "The 25-second harness deadline is an observation envelope selected to outlast the existing 15-second engine-idle watchdog. It is not an official game time control, grace, adjudication value or strength parameter."
+  }
+}

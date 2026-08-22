@@ -37,7 +37,7 @@
 
 namespace {
 
-const char* const FixtureSchema = "crazyhouse-referee-bestmove-contract/v1";
+const char* const FixtureSchema = "crazyhouse-referee-bestmove-contract/v2";
 const char* const ProfileId = "LICHESS_CRAZYHOUSE_2026_08_12";
 const char* const ProfileHash = "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68";
 const char* const ChallengePrefix = "setoption name CrazyhouseCapabilityNonce value ";
@@ -287,7 +287,8 @@ MatchObservation runMatch(const QString& cliPath,
 				  const QString& fen,
 				  const QByteArray& whiteWire,
 				  const QByteArray& blackWire,
-				  const QByteArray& ponderhitWire)
+				  const QByteArray& ponderhitWire,
+				  int observationTimeoutMs)
 {
 	MatchObservation observation;
 	if (!QDir().mkpath(root))
@@ -341,7 +342,7 @@ MatchObservation runMatch(const QString& cliPath,
 	observation.started = process.waitForStarted(30000);
 	if (observation.started)
 	{
-		if (!process.waitForFinished(15000))
+		if (!process.waitForFinished(observationTimeoutMs))
 		{
 			observation.timedOut = true;
 			process.kill();
@@ -401,6 +402,7 @@ void tst_CrazyhouseBestmoveContract::initTestCase()
 	m_fixture = loadFixture(m_fixturePath, &error);
 	QVERIFY2(!m_fixture.isEmpty(), qPrintable(error));
 	QCOMPARE(m_fixture.value("schema").toString(), QString::fromLatin1(FixtureSchema));
+	QCOMPARE(m_fixture.value("observation_timeout_ms").toInt(), 25000);
 	QCOMPARE(m_fixture.value("cases").toArray().size(), 10);
 	if (m_artifactRoot.isEmpty())
 	{
@@ -463,8 +465,10 @@ void tst_CrazyhouseBestmoveContract::bestmoveContract()
 	QFETCH(QString, expectedTermination);
 	QFETCH(QString, expectedMove);
 	const QString root = QDir(m_artifactRoot).filePath(caseId + "/run-1");
+	const int observationTimeoutMs = m_fixture.value("observation_timeout_ms").toInt();
 	const MatchObservation observation = runMatch(
-		m_cliPath, root, fen, whiteWire, blackWire, ponderhitWire);
+		m_cliPath, root, fen, whiteWire, blackWire, ponderhitWire,
+		observationTimeoutMs);
 
 	QVERIFY(observation.started);
 	QVERIFY(!observation.timedOut);
