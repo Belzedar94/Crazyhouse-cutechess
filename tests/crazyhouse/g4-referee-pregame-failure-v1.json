@@ -1,0 +1,98 @@
+{
+  "schema": "crazyhouse-referee-pregame-failure-cases/v1",
+  "created_utc": "2026-08-22T13:12:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "profile": {
+    "id": "LICHESS_CRAZYHOUSE_2026_08_12",
+    "sha256": "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68"
+  },
+  "source_boundary": {
+    "repository": "https://github.com/AndyGrant/cutechess.git",
+    "clean_root_commit": "24d4301152fb92ac442425e083a2658225f80720",
+    "parent_candidate_commit": "3570a7e456442944c44299afa4d969879e2cb925",
+    "parent_candidate_tree": "0b7f7bc1400ffde49c8e889b296c1e283b0d2b67",
+    "source_under_test": {
+      "path": "projects/lib/src/chessplayer.cpp",
+      "bytes": 5783,
+      "sha256": "823c8cffd39d8771d492181d740bc57423efa3c2c574765dd67cbcb486f54a1e"
+    }
+  },
+  "process_contract": {
+    "parent_runs_each_case_in_a_fresh_child": true,
+    "child_timeout_ms": 120000,
+    "child_stderr_bytes": 0,
+    "child_exit_status": "normal",
+    "child_exit_code": 0,
+    "result_claim_count": 1,
+    "no_board_or_side_is_synthesized_for_pre_game_cases": true
+  },
+  "cases": [
+    {
+      "id": "CH-G4-REF-PREGAME-DISCONNECTION",
+      "setup": "pre_game",
+      "trigger": "crash",
+      "expected": {
+        "result_type": "disconnection",
+        "winner": "none",
+        "player_state": "disconnected"
+      },
+      "parent_behavior": "expected_red_child_assert_or_crash"
+    },
+    {
+      "id": "CH-G4-REF-PREGAME-TIMEOUT",
+      "setup": "pre_game",
+      "trigger": "timeout",
+      "expected": {
+        "result_type": "timeout",
+        "winner": "none",
+        "player_state": "not_started"
+      },
+      "parent_behavior": "expected_red_child_assert_or_crash"
+    },
+    {
+      "id": "CH-G4-REF-INGAME-DISCONNECTION-CONTROL",
+      "setup": "in_game_white",
+      "trigger": "crash",
+      "expected": {
+        "result_type": "disconnection",
+        "winner": "black",
+        "player_state": "disconnected"
+      },
+      "parent_behavior": "expected_green_control"
+    },
+    {
+      "id": "CH-G4-REF-INGAME-TIMEOUT-CONTROL",
+      "setup": "in_game_white",
+      "trigger": "timeout",
+      "expected": {
+        "result_type": "timeout",
+        "winner": "black",
+        "player_state": "observing"
+      },
+      "parent_behavior": "expected_green_control"
+    }
+  ],
+  "expected_red_inventory": {
+    "qtest_pass_lines_including_init_cleanup": 4,
+    "qtest_fail_lines": 2,
+    "qtest_skip_lines": 0,
+    "failed_case_ids": [
+      "CH-G4-REF-PREGAME-DISCONNECTION",
+      "CH-G4-REF-PREGAME-TIMEOUT"
+    ],
+    "green_control_ids": [
+      "CH-G4-REF-INGAME-DISCONNECTION-CONTROL",
+      "CH-G4-REF-INGAME-TIMEOUT-CONTROL"
+    ]
+  },
+  "required_green_inventory": {
+    "qtest_exit_code": 0,
+    "qtest_pass_lines_including_init_cleanup": 6,
+    "qtest_fail_lines": 0,
+    "qtest_skip_lines": 0,
+    "pre_game_result_winner": "none",
+    "in_game_control_winner": "black"
+  },
+  "fixture_policy": "This file and its process harness must be committed before observing the expected red. The behavior correction must be a later separate commit. Corrections to this fixture require a hash-pinned addendum.",
+  "scope": "ChessPlayer pre-game forfeit robustness only. It does not authenticate engine capability, match start, clocks, move legality, history, PGN, OpenBench, strength or release."
+}

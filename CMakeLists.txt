@@ -334,6 +334,16 @@ if(WITH_TESTS)
 
 	add_unit_test(chessboard projects/lib/tests/chessboard/tst_board.cpp)
 	add_unit_test(crazyhouseprofile projects/lib/tests/crazyhouseprofile/tst_crazyhouseprofile.cpp)
+	add_executable(test_crazyhousepregamefailure
+		projects/lib/tests/crazyhousepregamefailure/tst_crazyhousepregamefailure.cpp
+	)
+	target_link_libraries(test_crazyhousepregamefailure Qt::Core Qt::Test lib)
+	add_test(
+		NAME test_crazyhousepregamefailure
+		COMMAND test_crazyhousepregamefailure
+			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-pregame-failure-v1.json
+	)
+	set_tests_properties(test_crazyhousepregamefailure PROPERTIES TIMEOUT 600)
 	add_executable(test_crazyhouseclicontract
 		projects/cli/tests/crazyhouseclicontract/tst_crazyhouseclicontract.cpp
 	)
