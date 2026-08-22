@@ -1,0 +1,148 @@
+{
+  "schema": "crazyhouse-referee-chessboard-legacy-migration/v1",
+  "created_utc": "2026-08-22T14:19:00.0000000Z",
+  "evidence_class": "E1_ENGINEERING",
+  "profile": {
+    "id": "LICHESS_CRAZYHOUSE_2026_08_12",
+    "sha256": "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68",
+    "implementation": {
+      "path": "projects/lib/src/crazyhouseprofile.cpp",
+      "bytes": 1353,
+      "sha256": "00bbb1a9058e7ce038c774f19b43241b09919c86da0cb4b1eac3218c19eeaa85"
+    },
+    "board": {
+      "path": "projects/lib/src/board/crazyhouseboard.cpp",
+      "bytes": 8686,
+      "sha256": "5a86f9da7f1d281ec7d504e2aa3155a2294c1634a301b1edeae7f63089ff8a92"
+    },
+    "conformance_test": {
+      "path": "projects/lib/tests/crazyhouseprofile/tst_crazyhouseprofile.cpp",
+      "bytes": 14262,
+      "sha256": "f929a70c3992a8973f42ab14f0d5bd334f3c3348059f753e41c88fe50d80d707"
+    },
+    "frozen_fen_rules": {
+      "pocket_is_mandatory": true,
+      "empty_pocket": "[]",
+      "dash_empty_pocket_valid": false,
+      "canonical_pocket_order": "PNBRQpnbrq"
+    }
+  },
+  "source_boundary": {
+    "candidate_commit": "439eedbca773b4933bda5c94a5e6780b9a5610e5",
+    "candidate_tree": "33b8f933162f805eb2f74fac2683ee66b757d859",
+    "legacy_test": {
+      "path": "projects/lib/tests/chessboard/tst_board.cpp",
+      "bytes": 53812,
+      "sha256": "30f115ffb396e6d23a23371cb440ff442866631043390951fc9d7f759b1da539"
+    },
+    "behavior_files_may_change": false,
+    "test_rows_only": true
+  },
+  "observed_red": {
+    "candidate_diagnostic": {
+      "path": "receipts/resources/p4-referee-chessboard-diagnostic-t1-end-190.json",
+      "bytes": 5190,
+      "sha256": "813ad4302775d05ef6c0beddd753f99bde783f7ef43ee0ba2a33c1310a932353",
+      "passed": 268,
+      "failed": 7,
+      "skipped": 0
+    },
+    "parent_differential": {
+      "path": "receipts/resources/p4-referee-chessboard-parent-t1-end-191.json",
+      "bytes": 5597,
+      "sha256": "7ccda797c2444d6d5685986904a89f358ce4d09a8aab004ad360f9942e7f8ad5",
+      "same_failure_set": true,
+      "candidate_fix_causal": false
+    }
+  },
+  "migrations": [
+    {
+      "row": "moveStrings:crazyhouse1",
+      "field": "startfen",
+      "from_suffix": "[-] b - - 2 1",
+      "to_suffix": "[] b - - 2 1",
+      "reason": "Explicit empty bracket pocket is mandatory."
+    },
+    {
+      "row": "moveStrings:crazyhouse1",
+      "field": "endfen",
+      "from_suffix": "[-] w - - 3 2",
+      "to_suffix": "[] w - - 3 2",
+      "reason": "Empty pocket serializes as brackets, never dash."
+    },
+    {
+      "row": "moveStrings:crazyhouse2",
+      "field": "startfen",
+      "from_suffix": "[-] w KQkq - 0 1",
+      "to_suffix": "[] w KQkq - 0 1",
+      "reason": "Explicit empty bracket pocket is mandatory."
+    },
+    {
+      "row": "moveStrings:crazyhouse3",
+      "field": "endfen",
+      "from_suffix": "[NNP] b kq - 0 2",
+      "to_suffix": "[PNN] b kq - 0 2",
+      "reason": "Pocket output is canonicalized in PNBRQpnbrq order."
+    },
+    {
+      "row": "moveStrings:crazyhouse4",
+      "field": "startfen",
+      "from_suffix": "R1B2RK1 b kq - 0 1",
+      "to_suffix": "R1B2RK1[] b kq - 0 1",
+      "reason": "A Crazyhouse FEN without an explicit pocket is invalid."
+    },
+    {
+      "row": "moveStrings:crazyhouse4",
+      "field": "endfen",
+      "from_suffix": "[-] b kq - 0 1",
+      "to_suffix": "[] b kq - 0 1",
+      "reason": "Empty pocket serializes as brackets, never dash."
+    },
+    {
+      "row": "moveStrings:crazyhouse5",
+      "field": "endfen",
+      "from_suffix": "[-] b kq - 0 1",
+      "to_suffix": "[] b kq - 0 1",
+      "reason": "The already valid bracket input must round-trip byte-canonically."
+    },
+    {
+      "row": "perft:crazyhouse startpos",
+      "field": "fen",
+      "from_suffix": "RNBQKBNR w KQkq - 0 1",
+      "to_suffix": "RNBQKBNR[] w KQkq - 0 1",
+      "reason": "The default Crazyhouse position includes an explicit empty pocket."
+    }
+  ],
+  "selected_green_contract": {
+    "rows": [
+      "moveStrings:crazyhouse1",
+      "moveStrings:crazyhouse2",
+      "moveStrings:crazyhouse3",
+      "moveStrings:crazyhouse4",
+      "moveStrings:crazyhouse5",
+      "perft:crazyhouse startpos",
+      "perft:crazyhouse promo1"
+    ],
+    "control_row": "perft:crazyhouse promo1",
+    "expected_exit_code": 0,
+    "expected_passed_including_init_cleanup": 9,
+    "expected_failed": 0,
+    "expected_skipped": 0,
+    "perft_startpos_depth": 5,
+    "perft_startpos_nodes": 4888832
+  },
+  "full_upstream_suite_control": {
+    "expected_exit_code": 1,
+    "expected_passed": 274,
+    "expected_failed": 1,
+    "expected_skipped": 0,
+    "only_expected_failure": "perft:grid pos2",
+    "grid_actual": 1853380,
+    "grid_expected": 1853429,
+    "grid_fixture_or_behavior_may_change": false,
+    "gate_credit": false,
+    "reason": "Grid is an unrelated preexisting upstream failure reproduced at the fixture parent and is outside the Crazyhouse authority boundary."
+  },
+  "policy": "Commit this migration contract before changing tst_board.cpp. Apply only the eight listed string substitutions in a later fixture-only commit. Do not alter engine/referee behavior or the Grid row. Corrections require a hash-pinned addendum.",
+  "scope": "Legacy Crazyhouse chessboard fixtures only. This does not authenticate the match process, engine capability, clocks, PGN, OpenBench, strength or release."
+}
