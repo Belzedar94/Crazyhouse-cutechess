@@ -57,6 +57,8 @@ class LIB_EXPORT Result
 			StalledConnection,
 			//! Both players agree to a result.
 			Agreement,
+			//! Loser violates the engine protocol.
+			ProtocolFailure,
 			//! No result. The game may continue.
 			NoResult,
 			//! Result error, caused by an invalid result string.

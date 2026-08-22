@@ -140,6 +140,13 @@ QString Result::description() const
 		else
 			str = tr("%1 wins by agreement").arg(w);
 	}
+	else if (m_type == ProtocolFailure)
+	{
+		if (l.isEmpty())
+			str = tr("Draw by protocol failure");
+		else
+			str = tr("%1 violates the protocol").arg(l);
+	}
 	else if (m_type == NoResult)
 		str = tr("No result");
 	else if (m_type == ResultError)

@@ -17,6 +17,7 @@
 
 #include "uciengine.h"
 
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QUuid>
@@ -744,6 +745,44 @@ void UciEngine::parseLine(const QString& line)
 				pong();
 			else
 				qWarning() << "Unexpected move from" << name();
+			return;
+		}
+
+		if (board()->variant() == CrazyhouseProfile::variant())
+		{
+			static const QRegularExpression bestmoveExpression(
+				QStringLiteral(
+					"\\Abestmove ([a-h][1-8][a-h][1-8][qrbn]?|"
+					"[PNBRQpnbrq]@[a-h][1-8])(?: ponder "
+					"([a-h][1-8][a-h][1-8][qrbn]?|"
+					"[PNBRQpnbrq]@[a-h][1-8]))?\\z"));
+			const QRegularExpressionMatch match = bestmoveExpression.match(line);
+			if (!match.hasMatch())
+			{
+				forfeit(Chess::Result::ProtocolFailure,
+					"CH_BESTMOVE_GRAMMAR");
+				return;
+			}
+
+			const QString moveString = match.captured(1);
+			const Chess::Move move = board()->moveFromString(moveString);
+			if (move.isNull())
+			{
+				forfeit(Chess::Result::IllegalMove, moveString);
+				return;
+			}
+
+			m_moveStrings += " " + board()->moveString(
+				move, Chess::Board::LongAlgebraic);
+			const QString ponderString = match.captured(2);
+			if (m_canPonder && !ponderString.isEmpty())
+			{
+				board()->makeMove(move);
+				setPonderMove(ponderString);
+				board()->undoMove();
+			}
+
+			emitMove(move);
 			return;
 		}
 
