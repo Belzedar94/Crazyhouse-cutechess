@@ -20,6 +20,11 @@
 
 #include <cstdio>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -82,6 +87,15 @@ bool writeResponse(const QJsonObject& response)
 	const size_t written = std::fwrite(bytes.constData(), 1,
 		static_cast<size_t>(bytes.size()), stdout);
 	return written == static_cast<size_t>(bytes.size()) && std::fflush(stdout) == 0;
+}
+
+bool configureResponseStream()
+{
+#ifdef _WIN32
+	return _setmode(_fileno(stdout), _O_BINARY) != -1;
+#else
+	return true;
+#endif
 }
 
 int errorResponse(ExitCode exitCode,
@@ -173,6 +187,9 @@ bool parseRequest(const QStringList& arguments,
 
 int runCrazyhouseConformanceV1(const QStringList& arguments)
 {
+	if (!configureResponseStream())
+		return InternalError;
+
 	Request request;
 	QJsonValue operation;
 	QString errorField;
