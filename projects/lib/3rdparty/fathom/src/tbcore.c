@@ -1203,13 +1203,13 @@ static void setup_pieces_piece(struct TBEntry_piece *ptr, unsigned char *data, u
     exit(EXIT_FAILURE);
   }
 
-  for (i = 0; i < ptr->num; i++)
+  for (i = 0; i < TBPIECES && i < ptr->num; i++)
     ptr->pieces[0][i] = data[i + 1] & 0x0f;
   order = data[0] & 0x0f;
   set_norm_piece(ptr, ptr->norm[0], ptr->pieces[0]);
   tb_size[0] = calc_factors_piece(ptr->factor[0], ptr->num, order, ptr->norm[0], ptr->enc_type);
 
-  for (i = 0; i < ptr->num; i++)
+  for (i = 0; i < TBPIECES && i < ptr->num; i++)
     ptr->pieces[1][i] = data[i + 1] >> 4;
   order = data[0] >> 4;
   set_norm_piece(ptr, ptr->norm[1], ptr->pieces[1]);
@@ -1227,7 +1227,7 @@ static void setup_pieces_piece_dtz(struct DTZEntry_piece *ptr, unsigned char *da
     exit(EXIT_FAILURE);
   }
 
-  for (i = 0; i < ptr->num; i++)
+  for (i = 0; i < TBPIECES && i < ptr->num; i++)
     ptr->pieces[i] = data[i + 1] & 0x0f;
   order = data[0] & 0x0f;
   set_norm_piece((struct TBEntry_piece *)ptr, ptr->norm, ptr->pieces);
@@ -1248,14 +1248,14 @@ static void setup_pieces_pawn(struct TBEntry_pawn *ptr, unsigned char *data, uin
   j = 1 + (ptr->pawns[1] > 0);
   order = data[0] & 0x0f;
   order2 = ptr->pawns[1] ? (data[1] & 0x0f) : 0x0f;
-  for (i = 0; i < ptr->num; i++)
+  for (i = 0; i < TBPIECES && i < ptr->num; i++)
     ptr->file[f].pieces[0][i] = data[i + j] & 0x0f;
   set_norm_pawn(ptr, ptr->file[f].norm[0], ptr->file[f].pieces[0]);
   tb_size[0] = calc_factors_pawn(ptr->file[f].factor[0], ptr->num, order, order2, ptr->file[f].norm[0], f);
 
   order = data[0] >> 4;
   order2 = ptr->pawns[1] ? (data[1] >> 4) : 0x0f;
-  for (i = 0; i < ptr->num; i++)
+  for (i = 0; i < TBPIECES && i < ptr->num; i++)
     ptr->file[f].pieces[1][i] = data[i + j] >> 4;
   set_norm_pawn(ptr, ptr->file[f].norm[1], ptr->file[f].pieces[1]);
   tb_size[1] = calc_factors_pawn(ptr->file[f].factor[1], ptr->num, order, order2, ptr->file[f].norm[1], f);
@@ -1275,7 +1275,7 @@ static void setup_pieces_pawn_dtz(struct DTZEntry_pawn *ptr, unsigned char *data
   j = 1 + (ptr->pawns[1] > 0);
   order = data[0] & 0x0f;
   order2 = ptr->pawns[1] ? (data[1] & 0x0f) : 0x0f;
-  for (i = 0; i < ptr->num; i++)
+  for (i = 0; i < TBPIECES && i < ptr->num; i++)
     ptr->file[f].pieces[i] = data[i + j] & 0x0f;
   set_norm_pawn((struct TBEntry_pawn *)ptr, ptr->file[f].norm, ptr->file[f].pieces);
   tb_size[0] = calc_factors_pawn(ptr->file[f].factor, ptr->num, order, order2, ptr->file[f].norm, f);
