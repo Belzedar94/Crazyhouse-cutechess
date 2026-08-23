@@ -87,6 +87,8 @@ class LIB_EXPORT ChessPlayer : public QObject
 		void newGame(Chess::Side side,
 			     ChessPlayer* opponent,
 			     Chess::Board* board);
+		/*! Performs any asynchronous variant-specific pre-game barrier. */
+		virtual void prepareGame(const QString& variant);
 		
 		/*!
 		 * Tells the player that the game ended by \a result.

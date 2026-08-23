@@ -71,6 +71,12 @@ void ChessPlayer::newGame(Chess::Side side, ChessPlayer* opponent, Chess::Board*
 	startGame();
 }
 
+
+void ChessPlayer::prepareGame(const QString& variant)
+{
+	Q_UNUSED(variant);
+}
+
 void ChessPlayer::endGame(const Chess::Result& result)
 {
 	Q_UNUSED(result);

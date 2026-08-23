@@ -34,6 +34,13 @@ const QString& sha256()
 	return value;
 }
 
+
+const QString& token()
+{
+	static const QString value = id() + '@' + sha256();
+	return value;
+}
+
 const QString& variant()
 {
 	static const QString value = QStringLiteral("crazyhouse");

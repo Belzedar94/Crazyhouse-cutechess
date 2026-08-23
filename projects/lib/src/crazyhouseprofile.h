@@ -26,6 +26,7 @@ namespace CrazyhouseProfile {
 
 const QString& id();
 const QString& sha256();
+const QString& token();
 const QString& variant();
 bool matches(const QString& candidateId, const QString& candidateSha256);
 

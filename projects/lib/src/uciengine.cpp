@@ -103,8 +103,8 @@ UciEngine::UciEngine(QObject* parent)
 
 void UciEngine::startProtocol()
 {
+	m_crazyhouseVariantDeclarations.clear();
 	m_crazyhouseProfileDeclarations.clear();
-	m_crazyhouseHashDeclarations.clear();
 	m_crazyhouseNonceDeclarations.clear();
 	m_crazyhouseAcknowledgements.clear();
 	m_crazyhouseCapabilityNonce.clear();
@@ -157,7 +157,8 @@ void UciEngine::startGame()
 		m_startFen = board()->fenString(Chess::Board::ShredderFen);
 	else
 		m_startFen = board()->fenString(Chess::Board::XFen);
-	setVariant(board()->variant());
+	if (board()->variant() != CrazyhouseProfile::variant())
+		setVariant(board()->variant());
 
 	write("ucinewgame");
 
@@ -615,22 +616,18 @@ EngineOption* UciEngine::parseOption(const QStringRef& line)
 	return nullptr;
 }
 
-bool UciEngine::recordCrazyhouseCapabilityDeclaration(
+void UciEngine::recordCrazyhouseCapabilityDeclaration(
 	const QString& line, const EngineOption* option)
 {
 	if (option == nullptr)
-		return false;
+		return;
 
-	if (option->name() == "CrazyhouseProfile")
+	if (option->name() == "UCI_Variant")
+		m_crazyhouseVariantDeclarations.append(line);
+	else if (option->name() == "CrazyhouseProfile")
 		m_crazyhouseProfileDeclarations.append(line);
-	else if (option->name() == "CrazyhouseProfileHash")
-		m_crazyhouseHashDeclarations.append(line);
 	else if (option->name() == "CrazyhouseCapabilityNonce")
 		m_crazyhouseNonceDeclarations.append(line);
-	else
-		return false;
-
-	return true;
 }
 
 void UciEngine::failCrazyhouseCapability(const char* errorCode)
@@ -645,14 +642,24 @@ void UciEngine::failCrazyhouseCapability(const char* errorCode)
 
 bool UciEngine::validateCrazyhouseCapabilityDeclarations()
 {
+	const QString variant =
+		"option name UCI_Variant type combo default crazyhouse var chess var crazyhouse";
 	const QString profile = QString(
 		"option name CrazyhouseProfile type string default %1")
-		.arg(CrazyhouseProfile::id());
-	const QString hash = QString(
-		"option name CrazyhouseProfileHash type string default %1")
-		.arg(CrazyhouseProfile::sha256());
+		.arg(CrazyhouseProfile::token());
 	const QString nonce =
-		"option name CrazyhouseCapabilityNonce type string default none";
+		"option name CrazyhouseCapabilityNonce type string default <empty>";
+
+	if (m_crazyhouseVariantDeclarations.size() != 1)
+	{
+		failCrazyhouseCapability("CH_CAP_VARIANT_COUNT");
+		return false;
+	}
+	if (m_crazyhouseVariantDeclarations.first() != variant)
+	{
+		failCrazyhouseCapability("CH_CAP_VARIANT_VALUE");
+		return false;
+	}
 
 	if (m_crazyhouseProfileDeclarations.size() != 1)
 	{
@@ -664,16 +671,14 @@ bool UciEngine::validateCrazyhouseCapabilityDeclarations()
 		failCrazyhouseCapability("CH_CAP_PROFILE_VALUE");
 		return false;
 	}
-	if (m_crazyhouseHashDeclarations.size() != 1
-	||  m_crazyhouseHashDeclarations.first() != hash)
-	{
-		failCrazyhouseCapability("CH_CAP_HASH_VALUE");
-		return false;
-	}
-	if (m_crazyhouseNonceDeclarations.size() != 1
-	||  m_crazyhouseNonceDeclarations.first() != nonce)
+	if (m_crazyhouseNonceDeclarations.size() != 1)
 	{
 		failCrazyhouseCapability("CH_CAP_NONCE_COUNT");
+		return false;
+	}
+	if (m_crazyhouseNonceDeclarations.first() != nonce)
+	{
+		failCrazyhouseCapability("CH_CAP_NONCE_VALUE");
 		return false;
 	}
 
@@ -682,7 +687,8 @@ bool UciEngine::validateCrazyhouseCapabilityDeclarations()
 
 QString UciEngine::crazyhouseCapabilityAcknowledgement() const
 {
-	return QString("info string CrazyhouseCapabilityAck %1 %2 %3")
+	return QString("info string crazyhouse_capability_ack status=ok profile=%1 "
+		       "profile_sha256=%2 nonce=%3")
 		.arg(CrazyhouseProfile::id(),
 		     CrazyhouseProfile::sha256(),
 		     m_crazyhouseCapabilityNonce);
@@ -696,21 +702,33 @@ void UciEngine::startCrazyhouseCapabilityBarrier()
 	m_crazyhouseCapabilityNonce =
 		QUuid::createUuid().toString(QUuid::WithoutBraces).remove('-').toLower();
 	Q_ASSERT(m_crazyhouseCapabilityNonce.size() == 32);
+	m_crazyhouseAcknowledgements.clear();
 	m_crazyhouseCapabilityBarrierPending = true;
-	write(QString("setoption name CrazyhouseCapabilityNonce value %1")
-		.arg(m_crazyhouseCapabilityNonce), Unbuffered);
-	write("isready", Unbuffered);
+	setVariant(CrazyhouseProfile::variant());
+	sendOption("CrazyhouseProfile", CrazyhouseProfile::token());
+	sendOption("CrazyhouseCapabilityNonce", m_crazyhouseCapabilityNonce);
+	ping();
+}
+
+
+void UciEngine::prepareGame(const QString& variant)
+{
+	if (variant == CrazyhouseProfile::variant())
+		startCrazyhouseCapabilityBarrier();
 }
 
 void UciEngine::parseLine(const QString& line)
 {
 	const QStringRef command(firstToken(line));
 	static const QString capabilityAckPrefix =
-		"info string CrazyhouseCapabilityAck ";
+		"info string crazyhouse_capability_ack ";
 
-	if (state() == Starting && line.startsWith(capabilityAckPrefix))
+	if (line.startsWith(capabilityAckPrefix))
 	{
-		m_crazyhouseAcknowledgements.append(line);
+		if (m_crazyhouseCapabilityBarrierPending)
+			m_crazyhouseAcknowledgements.append(line);
+		else
+			failCrazyhouseCapability("CH_CAP_ACK_EARLY_OR_LATE");
 		return;
 	}
 
@@ -817,7 +835,7 @@ void UciEngine::parseLine(const QString& line)
 	}
 	else if (command == "readyok")
 	{
-		if (state() == Starting && m_crazyhouseCapabilityBarrierPending)
+		if (m_crazyhouseCapabilityBarrierPending)
 		{
 			if (m_crazyhouseAcknowledgements.size() != 1)
 				failCrazyhouseCapability("CH_CAP_ACK_COUNT");
@@ -827,8 +845,7 @@ void UciEngine::parseLine(const QString& line)
 			else
 			{
 				m_crazyhouseCapabilityBarrierPending = false;
-				onProtocolStart();
-				ping();
+				pong();
 			}
 		}
 		else if (m_rePing)
@@ -844,13 +861,8 @@ void UciEngine::parseLine(const QString& line)
 	{
 		if (state() == Starting)
 		{
-			if (supportsVariant(CrazyhouseProfile::variant()))
-				startCrazyhouseCapabilityBarrier();
-			else
-			{
-				onProtocolStart();
-				ping();
-			}
+			onProtocolStart();
+			ping();
 		}
 	}
 	else if (command == "id")
@@ -873,11 +885,7 @@ void UciEngine::parseLine(const QString& line)
 		EngineOption* option = parseOption(command);
 		QString variant;
 
-		if (recordCrazyhouseCapabilityDeclaration(line, option))
-		{
-			delete option;
-			return;
-		}
+		recordCrazyhouseCapabilityDeclaration(line, option);
 		if (option == nullptr || !option->isValid())
 			qWarning("Invalid UCI option from %s: %s",
 				 qUtf8Printable(name()), qUtf8Printable(line));

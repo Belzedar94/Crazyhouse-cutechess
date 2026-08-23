@@ -729,12 +729,16 @@ void Tournament::onGameStarted(ChessGame* game)
 void Tournament::onGameFinished(ChessGame* game)
 {
 	Q_ASSERT(game != nullptr);
+	if (!m_gameData.contains(game))
+	{
+		qWarning("Ignoring a late finished signal from a failed game start");
+		return;
+	}
 
 	PgnGame* pgn(game->pgn());
 
 	m_finishedGameCount++;
 
-	Q_ASSERT(m_gameData.contains(game));
 	GameData* data = m_gameData.take(game);
 	int gameNumber = data->number;
 	Sprt::GameResult sprtResult = Sprt::NoResult;
@@ -817,6 +821,8 @@ void Tournament::onGameDestroyed(ChessGame* game)
 void Tournament::onGameStartFailed(ChessGame* game)
 {
 	m_error = game->errorString();
+	disconnect(game, SIGNAL(finished(ChessGame*)),
+		   this, SLOT(onGameFinished(ChessGame*)));
 
 	delete game->pgn();
 	game->deleteLater();
@@ -1157,4 +1163,3 @@ QString ResultFormatter::entry(const QMap<int, QString>& data) const
 	ret.append("\n");
 	return ret;
 }
-

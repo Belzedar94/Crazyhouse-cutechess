@@ -687,7 +687,6 @@ void ChessGame::startGame()
 	if (m_finished)
 		return;
 
-	m_gameInProgress = true;
 	for (int i = 0; i < 2; i++)
 	{
 		ChessPlayer* player = m_player[i];
@@ -696,23 +695,45 @@ void ChessGame::startGame()
 
 		if (player->state() == ChessPlayer::Disconnected)
 		{
-			setError(tr("Could not initialize player %1: %2")
-			         .arg(player->name()).arg(player->errorString()));
-			m_result = Chess::Result(Chess::Result::ResultError);
-			stop();
-			emitStartFailed();
+			failGameStart(tr("Could not initialize player %1: %2")
+				.arg(player->name()).arg(player->errorString()));
 			return;
 		}
 		if (!player->supportsVariant(m_board->variant()))
 		{
-			qWarning("%s doesn't support variant %s",
-				 qUtf8Printable(player->name()),
-				 qUtf8Printable(m_board->variant()));
-			m_result = Chess::Result(Chess::Result::ResultError);
-			stop();
+			failGameStart(tr("%1 doesn't support variant %2")
+				.arg(player->name(), m_board->variant()));
 			return;
 		}
 	}
+
+	for (int i = 0; i < 2; ++i)
+		m_player[i]->prepareGame(m_board->variant());
+
+	connect(this, SIGNAL(playersReady()), this, SLOT(completeGameStart()));
+	syncPlayers();
+}
+
+
+void ChessGame::completeGameStart()
+{
+	disconnect(this, SIGNAL(playersReady()), this, SLOT(completeGameStart()));
+	if (m_finished)
+		return;
+
+	for (int i = 0; i < 2; ++i)
+	{
+		ChessPlayer* player = m_player[i];
+		if (player->state() == ChessPlayer::Disconnected)
+		{
+			failGameStart(tr("Could not prepare player %1: %2")
+				.arg(player->name()).arg(player->errorString()));
+			return;
+		}
+		Q_ASSERT(player->isReady());
+	}
+
+	m_gameInProgress = true;
 
 	m_pgn->setPlayerName(Chess::Side::White, m_player[Chess::Side::White]->name());
 	m_pgn->setPlayerName(Chess::Side::Black, m_player[Chess::Side::Black]->name());
@@ -763,4 +784,17 @@ void ChessGame::startGame()
 	}
 
 	startTurn();
+}
+
+
+void ChessGame::failGameStart(const QString& error)
+{
+	if (m_finished)
+		return;
+	m_finished = true;
+	m_gameInProgress = false;
+	m_result = Chess::Result(Chess::Result::ResultError);
+	setError(error);
+	qWarning("%s", qUtf8Printable(error));
+	emitStartFailed();
 }

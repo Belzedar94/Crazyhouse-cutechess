@@ -39,6 +39,7 @@ class LIB_EXPORT UciEngine : public ChessEngine
 		virtual void endGame(const Chess::Result& result);
 		virtual void makeMove(const Chess::Move& move);
 		virtual void makeBookMove(const Chess::Move& move);
+		virtual void prepareGame(const QString& variant);
 		virtual QString protocol() const;
 		virtual void startPondering();
 		virtual void clearPonderState();
@@ -84,7 +85,7 @@ class LIB_EXPORT UciEngine : public ChessEngine
 		void setPonderMove(const QString& moveString);
 		QString directPv(const QVarLengthArray<QStringRef>& tokens);
 		QString sanPv(const QVarLengthArray<QStringRef>& tokens);
-		bool recordCrazyhouseCapabilityDeclaration(
+		void recordCrazyhouseCapabilityDeclaration(
 			const QString& line, const EngineOption* option);
 		bool validateCrazyhouseCapabilityDeclarations();
 		void startCrazyhouseCapabilityBarrier();
@@ -109,8 +110,8 @@ class LIB_EXPORT UciEngine : public ChessEngine
 		bool m_rePing;
 		MoveEvaluation m_currentEval;
 		QStringList m_comboVariants;
+		QStringList m_crazyhouseVariantDeclarations;
 		QStringList m_crazyhouseProfileDeclarations;
-		QStringList m_crazyhouseHashDeclarations;
 		QStringList m_crazyhouseNonceDeclarations;
 		QStringList m_crazyhouseAcknowledgements;
 		QString m_crazyhouseCapabilityNonce;

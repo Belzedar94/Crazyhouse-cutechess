@@ -108,6 +108,7 @@ class LIB_EXPORT ChessGame : public QObject
 
 	private slots:
 		void startGame();
+		void completeGameStart();
 		void startTurn();
 		void finish();
 		void onResultClaim(const Chess::Result& result);
@@ -121,6 +122,7 @@ class LIB_EXPORT ChessGame : public QObject
 		void initializePgn();
 		void addPgnMove(const Chess::Move& move, const QString& comment);
 		void emitLastMove();
+		void failGameStart(const QString& error);
 		
 		Chess::Board* m_board;
 		ChessPlayer* m_player[2];
