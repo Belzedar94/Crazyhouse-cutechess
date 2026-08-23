@@ -1197,6 +1197,12 @@ static void setup_pieces_piece(struct TBEntry_piece *ptr, unsigned char *data, u
   int i;
   int order;
 
+  if (ptr->num > TBPIECES) {
+    fprintf(stderr, "Fathom piece count %u exceeds TBPIECES=%d\n",
+            (unsigned int)ptr->num, TBPIECES);
+    exit(EXIT_FAILURE);
+  }
+
   for (i = 0; i < ptr->num; i++)
     ptr->pieces[0][i] = data[i + 1] & 0x0f;
   order = data[0] & 0x0f;
@@ -1215,6 +1221,12 @@ static void setup_pieces_piece_dtz(struct DTZEntry_piece *ptr, unsigned char *da
   int i;
   int order;
 
+  if (ptr->num > TBPIECES) {
+    fprintf(stderr, "Fathom piece count %u exceeds TBPIECES=%d\n",
+            (unsigned int)ptr->num, TBPIECES);
+    exit(EXIT_FAILURE);
+  }
+
   for (i = 0; i < ptr->num; i++)
     ptr->pieces[i] = data[i + 1] & 0x0f;
   order = data[0] & 0x0f;
@@ -1226,6 +1238,12 @@ static void setup_pieces_pawn(struct TBEntry_pawn *ptr, unsigned char *data, uin
 {
   int i, j;
   int order, order2;
+
+  if (ptr->num > TBPIECES) {
+    fprintf(stderr, "Fathom piece count %u exceeds TBPIECES=%d\n",
+            (unsigned int)ptr->num, TBPIECES);
+    exit(EXIT_FAILURE);
+  }
 
   j = 1 + (ptr->pawns[1] > 0);
   order = data[0] & 0x0f;
@@ -1247,6 +1265,12 @@ static void setup_pieces_pawn_dtz(struct DTZEntry_pawn *ptr, unsigned char *data
 {
   int i, j;
   int order, order2;
+
+  if (ptr->num > TBPIECES) {
+    fprintf(stderr, "Fathom piece count %u exceeds TBPIECES=%d\n",
+            (unsigned int)ptr->num, TBPIECES);
+    exit(EXIT_FAILURE);
+  }
 
   j = 1 + (ptr->pawns[1] > 0);
   order = data[0] & 0x0f;
@@ -1709,4 +1733,3 @@ static void free_dtz_entry(struct TBEntry *entry)
 
 static int wdl_to_map[5] = { 1, 3, 0, 2, 0 };
 static ubyte pa_flags[5] = { 8, 0, 0, 0, 4 };
-
