@@ -407,6 +407,19 @@ int findEvent(const QStringList& events, const QString& direction,
 }
 
 
+int findEventPrefix(const QStringList& events, const QString& direction,
+		    const QString& prefix, int from = 0)
+{
+	const QString eventPrefix = direction + '\t' + prefix;
+	for (int i = qMax(from, 0); i < events.size(); ++i)
+	{
+		if (events.at(i).startsWith(eventPrefix))
+			return i;
+	}
+	return -1;
+}
+
+
 bool hasExactBarrierOrder(const ActorObservation& actor, int barrier)
 {
 	if (barrier < 0 || barrier >= actor.challengeNonces.size())
@@ -431,7 +444,7 @@ bool hasExactBarrierOrder(const ActorObservation& actor, int barrier)
 	const int ack = findEvent(actor.events, "out", acknowledgement, isready + 1);
 	const int readyok = findEvent(actor.events, "out", "readyok", ack + 1);
 	const int newGame = findEvent(actor.events, "in", "ucinewgame", readyok + 1);
-	const int position = actor.events.indexOf(QRegularExpression("^in\\tposition "), newGame + 1);
+	const int position = findEventPrefix(actor.events, "in", "position ", newGame + 1);
 
 	return variant >= 0 && profile > variant && challenge > profile
 	    && isready > challenge && ack > isready && readyok > ack

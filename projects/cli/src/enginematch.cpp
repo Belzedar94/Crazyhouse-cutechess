@@ -171,12 +171,16 @@ void EngineMatch::onTournamentFinished()
 		qWarning("%s", qUtf8Printable(error));
 	static const QStringList capabilityErrors =
 	{
+		"CH_CAP_VARIANT_COUNT",
+		"CH_CAP_VARIANT_VALUE",
 		"CH_CAP_PROFILE_COUNT",
 		"CH_CAP_PROFILE_VALUE",
 		"CH_CAP_HASH_VALUE",
 		"CH_CAP_NONCE_COUNT",
+		"CH_CAP_NONCE_VALUE",
 		"CH_CAP_ACK_COUNT",
-		"CH_CAP_ACK_VALUE"
+		"CH_CAP_ACK_VALUE",
+		"CH_CAP_ACK_EARLY_OR_LATE"
 	};
 	for (const QString& capabilityError : capabilityErrors)
 	{
