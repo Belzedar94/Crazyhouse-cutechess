@@ -40,7 +40,9 @@ namespace {
 const char* const FixtureSchema = "crazyhouse-referee-bestmove-contract/v3";
 const char* const ProfileId = "LICHESS_CRAZYHOUSE_2026_08_12";
 const char* const ProfileHash = "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68";
+const char* const ProfileToken = "LICHESS_CRAZYHOUSE_2026_08_12@d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68";
 const char* const ChallengePrefix = "setoption name CrazyhouseCapabilityNonce value ";
+const char* const AckPrefix = "info string crazyhouse_capability_ack ";
 
 
 QJsonObject loadFixture(const QString& path, QString* error)
@@ -174,10 +176,9 @@ int runActor(const QStringList& arguments)
 		{
 			if (!emitLine("id name " + name)
 			||  !emitLine("id author Crazyhouse-Stockfish")
-			||  !emitLine("option name UCI_Variant type combo default chess var chess var crazyhouse")
-			||  !emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileId))
-			||  !emitLine(QString("option name CrazyhouseProfileHash type string default %1").arg(ProfileHash))
-			||  !emitLine("option name CrazyhouseCapabilityNonce type string default none")
+			||  !emitLine("option name UCI_Variant type combo default crazyhouse var chess var crazyhouse")
+			||  !emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileToken))
+			||  !emitLine("option name CrazyhouseCapabilityNonce type string default <empty>")
 			||  !emitLine("option name Ponder type check default false")
 			||  !emitLine("uciok"))
 				return 3;
@@ -186,8 +187,8 @@ int runActor(const QStringList& arguments)
 		{
 			const QString nonce = line.mid(QString::fromLatin1(ChallengePrefix).size());
 			if (!logger.record("meta", "challenge:" + nonce)
-			||  !emitLine(QString("info string CrazyhouseCapabilityAck %1 %2 %3")
-				.arg(ProfileId, ProfileHash, nonce)))
+			||  !emitLine(QString("%1status=ok profile=%2 profile_sha256=%3 nonce=%4")
+				.arg(AckPrefix, ProfileId, ProfileHash, nonce)))
 				return 3;
 		}
 		else if (line == "isready")
