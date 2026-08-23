@@ -41,13 +41,14 @@
 
 namespace {
 
-const char* const FixtureSchema = "crazyhouse-referee-capability-ingress-cases/v1";
+const char* const FixtureSchema = "crazyhouse-referee-capability-ingress-cases/v2";
 const char* const ControlFixtureSchema = "crazyhouse-referee-standard-uci-control/v1";
 const char* const ProfileId = "LICHESS_CRAZYHOUSE_2026_08_12";
 const char* const ProfileHash = "d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68";
+const char* const ProfileToken = "LICHESS_CRAZYHOUSE_2026_08_12@d0602bc32877639f2d9a70741614882512083431b48b9f4e98a88e1067eb4d68";
 const char* const ZeroNonce = "00000000000000000000000000000000";
 const char* const ChallengePrefix = "setoption name CrazyhouseCapabilityNonce value ";
-const char* const AckPrefix = "info string CrazyhouseCapabilityAck ";
+const char* const AckPrefix = "info string crazyhouse_capability_ack ";
 
 
 QJsonObject loadFixture(const QString& path, QString* error)
@@ -73,6 +74,15 @@ bool writeBytes(const QString& path, const QByteArray& bytes)
 {
 	QFile file(path);
 	if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly))
+		return false;
+	return file.write(bytes) == bytes.size();
+}
+
+
+bool replaceBytes(const QString& path, const QByteArray& bytes)
+{
+	QFile file(path);
+	if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
 		return false;
 	return file.write(bytes) == bytes.size();
 }
@@ -179,14 +189,15 @@ int runActor(const QStringList& arguments)
 	};
 	auto emitValidDeclarations = [&]() -> bool
 	{
-		return emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileId))
-		    && emitLine(QString("option name CrazyhouseProfileHash type string default %1").arg(ProfileHash))
-		    && emitLine("option name CrazyhouseCapabilityNonce type string default none");
+		return emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileToken))
+		    && emitLine("option name CrazyhouseCapabilityNonce type string default <empty>");
 	};
 	auto emitAck = [&](const QString& profile, const QString& hash, const QString& nonce) -> bool
 	{
-		return emitLine(QString("%1%2 %3 %4").arg(AckPrefix, profile, hash, nonce));
+		return emitLine(QString("%1status=ok profile=%2 profile_sha256=%3 nonce=%4")
+			.arg(AckPrefix, profile, hash, nonce));
 	};
+	QString pendingNonce;
 
 	while (!input.atEnd())
 	{
@@ -206,36 +217,51 @@ int runActor(const QStringList& arguments)
 					return 3;
 				continue;
 			}
-			if (!emitLine("option name UCI_Variant type combo default chess var chess var crazyhouse"))
-				return 3;
-			if (mode == "missing-declarations")
+			if (mode == "missing-variant-declaration")
 			{
-				// Deliberately omit all capability declarations.
+				if (!emitLine("option name UCI_Crazyhouse type check default true"))
+					return 3;
+			}
+			else if (mode == "wrong-variant-declaration")
+			{
+				if (!emitLine("option name UCI_Variant type combo default chess var chess var crazyhouse"))
+					return 3;
+			}
+			else if (!emitLine("option name UCI_Variant type combo default crazyhouse var chess var crazyhouse"))
+				return 3;
+
+			if (mode == "missing-profile-declaration")
+			{
+				if (!emitLine("option name CrazyhouseCapabilityNonce type string default <empty>"))
+					return 3;
 			}
 			else if (mode == "wrong-profile-declaration")
 			{
-				if (!emitLine("option name CrazyhouseProfile type string default WRONG_PROFILE")
-				||  !emitLine(QString("option name CrazyhouseProfileHash type string default %1").arg(ProfileHash))
-				||  !emitLine("option name CrazyhouseCapabilityNonce type string default none"))
-					return 3;
-			}
-			else if (mode == "wrong-hash-declaration")
-			{
-				if (!emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileId))
-				||  !emitLine(QString("option name CrazyhouseProfileHash type string default %1").arg(QString(64, '0')))
-				||  !emitLine("option name CrazyhouseCapabilityNonce type string default none"))
+				if (!emitLine("option name CrazyhouseProfile type string default WRONG_PROFILE@0000000000000000000000000000000000000000000000000000000000000000")
+				||  !emitLine("option name CrazyhouseCapabilityNonce type string default <empty>"))
 					return 3;
 			}
 			else if (mode == "duplicate-profile-declaration")
 			{
 				if (!emitValidDeclarations()
-				||  !emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileId)))
+				||  !emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileToken)))
+					return 3;
+			}
+			else if (mode == "missing-nonce-declaration")
+			{
+				if (!emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileToken)))
+					return 3;
+			}
+			else if (mode == "wrong-nonce-declaration")
+			{
+				if (!emitLine(QString("option name CrazyhouseProfile type string default %1").arg(ProfileToken))
+				||  !emitLine("option name CrazyhouseCapabilityNonce type string default none"))
 					return 3;
 			}
 			else if (mode == "duplicate-nonce-declaration")
 			{
 				if (!emitValidDeclarations()
-				||  !emitLine("option name CrazyhouseCapabilityNonce type string default none"))
+				||  !emitLine("option name CrazyhouseCapabilityNonce type string default <empty>"))
 					return 3;
 			}
 			else if (!emitValidDeclarations())
@@ -245,46 +271,52 @@ int runActor(const QStringList& arguments)
 		}
 		else if (line.startsWith(ChallengePrefix))
 		{
-			const QString nonce = line.mid(QString::fromLatin1(ChallengePrefix).size());
-			if (!logger.record("meta", "challenge:" + nonce))
+			pendingNonce = line.mid(QString::fromLatin1(ChallengePrefix).size());
+			if (!logger.record("meta", "challenge:" + pendingNonce))
 				return 3;
 			const QString noncePath = QDir(sharedDir).filePath(name + ".nonce");
-			if (!writeBytes(noncePath, nonce.toLatin1()))
+			if (!replaceBytes(noncePath, pendingNonce.toLatin1()))
 				return 3;
-
-			if (mode == "missing-acknowledgement")
+		}
+		else if (line == "isready")
+		{
+			if (!pendingNonce.isEmpty() && mode == "missing-acknowledgement")
 			{
 				// Deliberately emit no acknowledgement.
 			}
-			else if (mode == "wrong-acknowledgement")
+			else if (!pendingNonce.isEmpty() && mode == "wrong-profile-acknowledgement")
 			{
-				if (!emitAck("WRONG_PROFILE", ProfileHash, nonce))
+				if (!emitAck("WRONG_PROFILE", ProfileHash, pendingNonce))
 					return 3;
 			}
-			else if (mode == "stale-acknowledgement")
+			else if (!pendingNonce.isEmpty() && mode == "wrong-hash-acknowledgement")
+			{
+				if (!emitAck(ProfileId, QString(64, '0'), pendingNonce))
+					return 3;
+			}
+			else if (!pendingNonce.isEmpty() && mode == "stale-acknowledgement")
 			{
 				if (!emitAck(ProfileId, ProfileHash, ZeroNonce))
 					return 3;
 			}
-			else if (mode == "duplicate-acknowledgement")
+			else if (!pendingNonce.isEmpty() && mode == "duplicate-acknowledgement")
 			{
-				if (!emitAck(ProfileId, ProfileHash, nonce)
-				||  !emitAck(ProfileId, ProfileHash, nonce))
+				if (!emitAck(ProfileId, ProfileHash, pendingNonce)
+				||  !emitAck(ProfileId, ProfileHash, pendingNonce))
 					return 3;
 			}
-			else if (mode == "cross-engine-acknowledgement")
+			else if (!pendingNonce.isEmpty() && mode == "cross-engine-acknowledgement")
 			{
 				const QString peerNonce = readPeerNonce(sharedDir, peerName);
 				if (peerNonce.isEmpty() || !emitAck(ProfileId, ProfileHash, peerNonce))
 					return 3;
 			}
-			else if (!emitAck(ProfileId, ProfileHash, nonce))
+			else if (!pendingNonce.isEmpty()
+			     && !emitAck(ProfileId, ProfileHash, pendingNonce))
 				return 3;
-		}
-		else if (line == "isready")
-		{
 			if (!emitLine("readyok"))
 				return 3;
+			pendingNonce.clear();
 		}
 		else if (line.startsWith("go"))
 		{
@@ -306,9 +338,10 @@ struct ActorObservation
 {
 	bool valid = false;
 	bool sequenceExact = false;
+	QStringList events;
 	QStringList inputs;
 	QStringList outputs;
-	QString challengeNonce;
+	QStringList challengeNonces;
 	QStringList ackProfiles;
 	QStringList ackHashes;
 	QStringList ackNonces;
@@ -337,6 +370,7 @@ ActorObservation readActorObservation(const QString& path)
 			sequenceExact = false;
 		const QString direction = event.value("direction").toString();
 		const QString text = event.value("line").toString();
+		observation.events.append(direction + '\t' + text);
 		if (direction == "in")
 			observation.inputs.append(text);
 		else if (direction == "out")
@@ -345,20 +379,63 @@ ActorObservation readActorObservation(const QString& path)
 			if (text.startsWith(AckPrefix))
 			{
 				const QStringList tokens = text.split(' ', Qt::KeepEmptyParts);
-				if (tokens.size() == 6)
+				if (tokens.size() == 7
+				&&  tokens.at(3) == "status=ok"
+				&&  tokens.at(4).startsWith("profile=")
+				&&  tokens.at(5).startsWith("profile_sha256=")
+				&&  tokens.at(6).startsWith("nonce="))
 				{
-					observation.ackProfiles.append(tokens.at(3));
-					observation.ackHashes.append(tokens.at(4));
-					observation.ackNonces.append(tokens.at(5));
+					observation.ackProfiles.append(tokens.at(4).mid(8));
+					observation.ackHashes.append(tokens.at(5).mid(15));
+					observation.ackNonces.append(tokens.at(6).mid(6));
 				}
 			}
 		}
 		else if (direction == "meta" && text.startsWith("challenge:"))
-			observation.challengeNonce = text.mid(10);
+			observation.challengeNonces.append(text.mid(10));
 	}
 	observation.valid = expectedSequence > 0;
 	observation.sequenceExact = sequenceExact;
 	return observation;
+}
+
+
+int findEvent(const QStringList& events, const QString& direction,
+	      const QString& line, int from = 0)
+{
+	return events.indexOf(direction + '\t' + line, from);
+}
+
+
+bool hasExactBarrierOrder(const ActorObservation& actor, int barrier)
+{
+	if (barrier < 0 || barrier >= actor.challengeNonces.size())
+		return false;
+	const QString nonce = actor.challengeNonces.at(barrier);
+	const QString profileCommand =
+		QString("setoption name CrazyhouseProfile value %1").arg(ProfileToken);
+	const QString nonceCommand = QString("setoption name CrazyhouseCapabilityNonce value %1")
+		.arg(nonce);
+	const QString acknowledgement = QString(
+		"%1status=ok profile=%2 profile_sha256=%3 nonce=%4")
+		.arg(AckPrefix, ProfileId, ProfileHash, nonce);
+
+	const int searchFrom = barrier == 0 ? 0
+		: findEvent(actor.events, "in", "ucinewgame",
+			findEvent(actor.events, "out", "readyok", 0) + 1) + 1;
+	const int variant = findEvent(actor.events, "in",
+		"setoption name UCI_Variant value crazyhouse", searchFrom);
+	const int profile = findEvent(actor.events, "in", profileCommand, variant + 1);
+	const int challenge = findEvent(actor.events, "in", nonceCommand, profile + 1);
+	const int isready = findEvent(actor.events, "in", "isready", challenge + 1);
+	const int ack = findEvent(actor.events, "out", acknowledgement, isready + 1);
+	const int readyok = findEvent(actor.events, "out", "readyok", ack + 1);
+	const int newGame = findEvent(actor.events, "in", "ucinewgame", readyok + 1);
+	const int position = actor.events.indexOf(QRegularExpression("^in\\tposition "), newGame + 1);
+
+	return variant >= 0 && profile > variant && challenge > profile
+	    && isready > challenge && ack > isready && readyok > ack
+	    && newGame > readyok && position > newGame;
 }
 
 
@@ -381,7 +458,8 @@ MatchObservation runMatch(const QString& cliPath,
 				  const QString& root,
 				  const QString& whiteMode,
 				  const QString& blackMode,
-				  const QString& variant)
+				  const QString& variant,
+				  int rounds = 1)
 {
 	MatchObservation observation;
 	if (!QDir().mkpath(root))
@@ -393,11 +471,11 @@ MatchObservation runMatch(const QString& cliPath,
 	const QString blackLog = QDir(root).filePath("actor-black.jsonl");
 	const QString pgnPath = QDir(root).filePath("match.pgn");
 	const QStringList arguments = {
-		"-engine", "name=cap-white", "cmd=" + actorPath,
+		"-engine", "name=cap-white", "cmd=" + actorPath, "restart=off",
 		"arg=--actor", "arg=--mode", "arg=" + whiteMode,
 		"arg=--name", "arg=cap-white", "arg=--log", "arg=" + whiteLog,
 		"arg=--shared-dir", "arg=" + root, "arg=--peer-name", "arg=cap-black", "proto=uci",
-		"-engine", "name=cap-black", "cmd=" + actorPath,
+		"-engine", "name=cap-black", "cmd=" + actorPath, "restart=off",
 		"arg=--actor", "arg=--mode", "arg=" + blackMode,
 		"arg=--name", "arg=cap-black", "arg=--log", "arg=" + blackLog,
 		"arg=--shared-dir", "arg=" + root, "arg=--peer-name", "arg=cap-white", "proto=uci",
@@ -405,7 +483,7 @@ MatchObservation runMatch(const QString& cliPath,
 		"-variant", variant,
 		"-concurrency", "1",
 		"-games", "1",
-		"-rounds", "1",
+		"-rounds", QString::number(rounds),
 		"-repeat", "1",
 		"-noswap",
 		"-pgnout", pgnPath,
@@ -494,7 +572,7 @@ void tst_CrazyhouseCapabilityContract::initTestCase()
 	m_fixture = loadFixture(m_fixturePath, &error);
 	QVERIFY2(!m_fixture.isEmpty(), qPrintable(error));
 	QCOMPARE(m_fixture.value("schema").toString(), QString::fromLatin1(FixtureSchema));
-	QCOMPARE(m_fixture.value("cases").toArray().size(), 11);
+	QCOMPARE(m_fixture.value("cases").toArray().size(), 15);
 	error.clear();
 	m_controlFixture = loadFixture(m_controlFixturePath, &error);
 	QVERIFY2(!m_controlFixture.isEmpty(), qPrintable(error));
@@ -525,7 +603,7 @@ void tst_CrazyhouseCapabilityContract::capabilityContract_data() const
 	QTest::addColumn<bool>("challengeExpected");
 	QTest::addColumn<int>("ackCount");
 	QTest::addColumn<bool>("positive");
-	QTest::addColumn<int>("runs");
+	QTest::addColumn<int>("rounds");
 	for (const QJsonValue& value: m_fixture.value("cases").toArray())
 	{
 		const QJsonObject testCase = value.toObject();
@@ -539,7 +617,7 @@ void tst_CrazyhouseCapabilityContract::capabilityContract_data() const
 			<< testCase.value("challenge_expected").toBool()
 			<< testCase.value("ack_count_per_actor").toInt()
 			<< testCase.value("positive").toBool()
-			<< testCase.value("runs").toInt();
+			<< testCase.value("rounds").toInt();
 	}
 }
 
@@ -554,95 +632,93 @@ void tst_CrazyhouseCapabilityContract::capabilityContract()
 	QFETCH(bool, challengeExpected);
 	QFETCH(int, ackCount);
 	QFETCH(bool, positive);
-	QFETCH(int, runs);
-	QList<MatchObservation> observations;
-	for (int run = 1; run <= runs; ++run)
-	{
-		const QString root = QDir(m_artifactRoot).filePath(
-			QString("%1/run-%2").arg(caseId).arg(run));
-		observations.append(runMatch(m_cliPath, root, whiteMode, blackMode, "crazyhouse"));
-	}
+	QFETCH(int, rounds);
+	const QString root = QDir(m_artifactRoot).filePath(caseId + "/run-1");
+	const MatchObservation observation = runMatch(
+		m_cliPath, root, whiteMode, blackMode, "crazyhouse", rounds);
 
 	QSet<QString> freshNonces;
 	const QRegularExpression noncePattern("^[0-9a-f]{32}$");
-	for (const MatchObservation& observation: observations)
+	QVERIFY(observation.started);
+	QVERIFY(!observation.timedOut);
+	QCOMPARE(observation.exitStatus, QProcess::NormalExit);
+	QCOMPARE(observation.exitCode, expectedExit);
+	QVERIFY(observation.white.valid);
+	QVERIFY(observation.black.valid);
+	QVERIFY(observation.white.sequenceExact);
+	QVERIFY(observation.black.sequenceExact);
+	for (const ActorObservation* actor: {&observation.white, &observation.black})
 	{
-		QVERIFY(observation.started);
-		QVERIFY(!observation.timedOut);
-		QCOMPARE(observation.exitStatus, QProcess::NormalExit);
-		QCOMPARE(observation.exitCode, expectedExit);
-		QVERIFY(observation.white.valid);
-		QVERIFY(observation.black.valid);
-		QVERIFY(observation.white.sequenceExact);
-		QVERIFY(observation.black.sequenceExact);
+		QVERIFY(actor->inputs.contains("uci"));
+		QVERIFY(actor->outputs.contains("uciok"));
+		QCOMPARE(!actor->challengeNonces.isEmpty(), challengeExpected);
+		QCOMPARE(actor->ackNonces.size(), ackCount);
+	}
+
+	const QByteArray combined = observation.standardOutput + '\n' + observation.standardError;
+	if (!positive)
+	{
+		QVERIFY2(combined.contains(expectedError.toUtf8()), combined.constData());
+		QVERIFY(!combined.contains("Started game 1 of 1"));
+		QVERIFY(!combined.contains("Finished game 1"));
+		QVERIFY(!observation.pgnExists || observation.pgn.isEmpty());
 		for (const ActorObservation* actor: {&observation.white, &observation.black})
 		{
-			QVERIFY(actor->inputs.contains("uci"));
-			QVERIFY(actor->outputs.contains("uciok"));
-			QVERIFY(actor->outputs.contains(
-				"option name UCI_Variant type combo default chess var chess var crazyhouse"));
-			QCOMPARE(!actor->challengeNonce.isEmpty(), challengeExpected);
-			QCOMPARE(actor->ackNonces.size(), ackCount);
+			QVERIFY(!actor->inputs.contains("ucinewgame"));
+			QVERIFY(std::none_of(actor->inputs.cbegin(), actor->inputs.cend(),
+				[](const QString& line) { return line.startsWith("position ") || line.startsWith("go "); }));
 		}
-
-		const QByteArray combined = observation.standardOutput + '\n' + observation.standardError;
-		if (!positive)
+		if (caseId == "cross-engine-acknowledgement")
 		{
-			QVERIFY2(combined.contains(expectedError.toUtf8()), combined.constData());
-			QVERIFY(!combined.contains("Started game 1 of 1"));
-			QVERIFY(!combined.contains("Finished game 1"));
-			QVERIFY(!observation.pgnExists || observation.pgn.isEmpty());
-			for (const ActorObservation* actor: {&observation.white, &observation.black})
-			{
-				QVERIFY(!actor->inputs.contains("ucinewgame"));
-				QVERIFY(std::none_of(actor->inputs.cbegin(), actor->inputs.cend(),
-					[](const QString& line) { return line.startsWith("position ") || line.startsWith("go "); }));
-			}
-			if (caseId == "cross-engine-acknowledgement")
-			{
-				QCOMPARE(observation.white.ackNonces.value(0), observation.black.challengeNonce);
-				QCOMPARE(observation.black.ackNonces.value(0), observation.white.challengeNonce);
-				QVERIFY(observation.white.challengeNonce != observation.black.challengeNonce);
-			}
-			else if (caseId == "stale-acknowledgement")
-			{
-				QCOMPARE(observation.white.ackNonces.value(0), QString::fromLatin1(ZeroNonce));
-				QCOMPARE(observation.black.ackNonces.value(0), QString::fromLatin1(ZeroNonce));
-			}
-			else if (caseId == "wrong-acknowledgement")
-			{
-				QCOMPARE(observation.white.ackProfiles.value(0), QString("WRONG_PROFILE"));
-				QCOMPARE(observation.black.ackProfiles.value(0), QString("WRONG_PROFILE"));
-			}
+			QCOMPARE(observation.white.ackNonces.value(0), observation.black.challengeNonces.value(0));
+			QCOMPARE(observation.black.ackNonces.value(0), observation.white.challengeNonces.value(0));
+			QVERIFY(observation.white.challengeNonces.value(0) != observation.black.challengeNonces.value(0));
 		}
-		else
+		else if (caseId == "stale-acknowledgement")
 		{
-			QVERIFY2(observation.standardError.isEmpty(), observation.standardError.constData());
-			QVERIFY(combined.contains("Started game 1 of 1"));
-			QVERIFY(combined.contains("Finished game 1"));
-			QVERIFY(observation.pgnExists);
-			QVERIFY(observation.pgn.contains("[Variant \"crazyhouse\"]"));
-			QVERIFY(observation.pgn.contains("[Result \"0-1\"]"));
-			QVERIFY(observation.pgn.contains("[Termination \"illegal move\"]"));
-			for (const ActorObservation* actor: {&observation.white, &observation.black})
-			{
-				QVERIFY(noncePattern.match(actor->challengeNonce).hasMatch());
-				QCOMPARE(actor->ackProfiles.value(0), QString::fromLatin1(ProfileId));
-				QCOMPARE(actor->ackHashes.value(0), QString::fromLatin1(ProfileHash));
-				QCOMPARE(actor->ackNonces.value(0), actor->challengeNonce);
-				QVERIFY(actor->inputs.contains("ucinewgame"));
-				QVERIFY(std::any_of(actor->inputs.cbegin(), actor->inputs.cend(),
-					[](const QString& line) { return line.startsWith("position "); }));
-				freshNonces.insert(actor->challengeNonce);
-			}
-			QVERIFY(std::any_of(observation.white.inputs.cbegin(), observation.white.inputs.cend(),
-				[](const QString& line) { return line.startsWith("go "); })
-			     || std::any_of(observation.black.inputs.cbegin(), observation.black.inputs.cend(),
-				[](const QString& line) { return line.startsWith("go "); }));
+			QCOMPARE(observation.white.ackNonces.value(0), QString::fromLatin1(ZeroNonce));
+			QCOMPARE(observation.black.ackNonces.value(0), QString::fromLatin1(ZeroNonce));
+		}
+		else if (caseId == "wrong-profile-acknowledgement")
+		{
+			QCOMPARE(observation.white.ackProfiles.value(0), QString("WRONG_PROFILE"));
+			QCOMPARE(observation.black.ackProfiles.value(0), QString("WRONG_PROFILE"));
 		}
 	}
-	if (positive)
-		QCOMPARE(freshNonces.size(), runs * 2);
+	else
+	{
+		QVERIFY2(observation.standardError.isEmpty(), observation.standardError.constData());
+		QVERIFY(combined.contains("Started game 1 of 2"));
+		QVERIFY(combined.contains("Started game 2 of 2"));
+		QVERIFY(combined.contains("Finished game 1"));
+		QVERIFY(combined.contains("Finished game 2"));
+		QVERIFY(observation.pgnExists);
+		QCOMPARE(observation.pgn.count("[Variant \"crazyhouse\"]"), 2);
+		QCOMPARE(observation.pgn.count("[Result \"0-1\"]"), 2);
+		QCOMPARE(observation.pgn.count("[Termination \"illegal move\"]"), 2);
+		for (const ActorObservation* actor: {&observation.white, &observation.black})
+		{
+			QCOMPARE(actor->challengeNonces.size(), rounds);
+			QCOMPARE(actor->ackProfiles.size(), rounds);
+			QCOMPARE(actor->ackHashes.size(), rounds);
+			QCOMPARE(actor->ackNonces.size(), rounds);
+			for (int barrier = 0; barrier < rounds; ++barrier)
+			{
+				const QString nonce = actor->challengeNonces.at(barrier);
+				QVERIFY(noncePattern.match(nonce).hasMatch());
+				QCOMPARE(actor->ackProfiles.at(barrier), QString::fromLatin1(ProfileId));
+				QCOMPARE(actor->ackHashes.at(barrier), QString::fromLatin1(ProfileHash));
+				QCOMPARE(actor->ackNonces.at(barrier), nonce);
+				QVERIFY(hasExactBarrierOrder(*actor, barrier));
+				freshNonces.insert(nonce);
+			}
+		}
+		QVERIFY(std::any_of(observation.white.inputs.cbegin(), observation.white.inputs.cend(),
+			[](const QString& line) { return line.startsWith("go "); })
+		     || std::any_of(observation.black.inputs.cbegin(), observation.black.inputs.cend(),
+			[](const QString& line) { return line.startsWith("go "); }));
+		QCOMPARE(freshNonces.size(), rounds * 2);
+	}
 }
 
 
@@ -679,7 +755,7 @@ void tst_CrazyhouseCapabilityContract::standardUciControl()
 		QVERIFY(actor->outputs.contains("id author Crazyhouse-Stockfish"));
 		QVERIFY(actor->outputs.contains("uciok"));
 		QVERIFY(actor->outputs.contains("readyok"));
-		QVERIFY(actor->challengeNonce.isEmpty());
+		QVERIFY(actor->challengeNonces.isEmpty());
 		QVERIFY(actor->ackProfiles.isEmpty());
 		QVERIFY(actor->ackHashes.isEmpty());
 		QVERIFY(actor->ackNonces.isEmpty());

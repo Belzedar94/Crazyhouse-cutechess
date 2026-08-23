@@ -366,7 +366,7 @@ if(WITH_TESTS)
 		NAME test_crazyhousecapabilitycontract
 		COMMAND test_crazyhousecapabilitycontract
 			--cli $<TARGET_FILE:cli>
-			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-capability-ingress-v1.json
+			--fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-capability-ingress-v2.json
 			--control-fixture ${CMAKE_CURRENT_SOURCE_DIR}/tests/crazyhouse/g4-referee-standard-uci-control-v1.json
 	)
 	set_tests_properties(test_crazyhousecapabilitycontract PROPERTIES TIMEOUT 120)
